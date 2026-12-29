@@ -1,0 +1,2147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NRW Leak Operations Dashboard — PBAPP SP</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- SheetJS (XLSX) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Leaflet Core CSS & JS (Wajib dimuatkan dahulu) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Leaflet MarkerCluster CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"/>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+  <!-- Leaflet Heatmap Plugin -->
+  <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50:'#f0f9ff',100:'#e0f2fe',200:'#bae6fd',300:'#7dd3fc',
+              400:'#38bdf8',500:'#0ea5e9',600:'#0284c7',700:'#0369a1',
+              800:'#075985',900:'#0c4a6e',950:'#082f49'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter','system-ui','-apple-system','Segoe UI','Roboto','sans-serif'],
+            mono: ['JetBrains Mono','ui-monospace','monospace']
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f0f9ff; }
+    ::-webkit-scrollbar-thumb { background: #bae6fd; border-radius: 9999px; }
+    .dark ::-webkit-scrollbar-track { background: #0c4a6e; }
+    .dark ::-webkit-scrollbar-thumb { background: #075985; }
+    
+    #map { height: 440px; width: 100%; border-radius: 0.75rem; z-index: 10; transition: height 0.3s ease; }
+    #map-container.is-expanded #map { height: 750px; }
+    
+    .multi-dropdown { display: none; }
+    .multi-dropdown.open { display: block; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #print-report-container, #print-report-container * { visibility: visible; }
+      #print-report-container { position: absolute; left: 0; top: 0; width: 100%; display: block !important; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased min-h-screen font-sans transition-colors">
+
+  <!-- TOP HEADER -->
+  <header class="bg-gradient-to-r from-sky-700 via-sky-600 to-cyan-600 dark:from-sky-900 dark:via-sky-800 dark:to-cyan-900 text-white sticky top-0 z-50 shadow-md no-print">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-3">
+        <div class="bg-white p-1.5 rounded-xl shadow flex items-center justify-center">
+          <svg class="h-8 w-auto" viewBox="0 0 100 100" fill="none">
+            <circle cx="50" cy="50" r="42" fill="#0284c7" stroke="#0c4a6e" stroke-width="4"/>
+            <path d="M50 22 L62 44 L50 50 L38 44 Z" fill="#f0f9ff"/>
+            <path d="M28 68 Q50 82 72 68" stroke="#f0f9ff" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <circle cx="50" cy="62" r="10" fill="#7dd3fc"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold text-base tracking-tight leading-tight" data-i18n="appTitle">LEAK OPS ANALYZER</h1>
+            <span class="bg-amber-400 text-slate-900 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">Seberang Perai</span>
+          </div>
+          <p class="text-xs text-sky-100" data-i18n="appSub">NRW Operations & Leak Telemetry Tracker — PBAPP</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="inline-flex rounded-lg bg-white/20 p-0.5 border border-white/30 text-xs font-bold">
+          <button id="lang-bm" class="px-2.5 py-1 rounded-md bg-white text-sky-900 shadow-sm transition">BM</button>
+          <button id="lang-en" class="px-2.5 py-1 rounded-md text-white hover:bg-white/10 transition">EN</button>
+        </div>
+
+        <button onclick="triggerExecutiveReportPrint()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition" title="Jana Laporan PDF">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span data-i18n="btnDmaReport">Laporan PDF DMA</span>
+        </button>
+
+        <button id="btn-trigger-upload" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-white text-xs font-semibold border border-white/30 transition">
+          <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+          <span data-i18n="uploadBtn">Upload .xlsx</span>
+        </button>
+        <button id="btn-reset-filters" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/80 hover:bg-rose-600 text-white text-xs font-semibold transition">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span data-i18n="resetBtn">Reset</span>
+        </button>
+        <button id="btn-toggle-dark" class="w-9 h-9 rounded-lg bg-white/20 hover:bg-white/30 flex items-center justify-center border border-white/30 transition">
+          <i data-lucide="moon" class="w-4 h-4" id="dark-icon"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN BODY -->
+  <main class="max-w-[1600px] mx-auto px-4 sm:px-6 py-6 space-y-6 no-print">
+
+    <!-- UPLOAD DROP ZONE -->
+    <div id="upload-panel" class="bg-white dark:bg-slate-900 rounded-2xl border-2 border-dashed border-sky-300 dark:border-slate-700 hover:border-sky-500 p-6 text-center cursor-pointer transition shadow-sm">
+      <input type="file" id="file-input" class="hidden" accept=".xlsx,.xls,.csv">
+      <div class="w-12 h-12 mx-auto rounded-xl bg-sky-100 dark:bg-sky-900/60 text-sky-600 dark:text-sky-300 flex items-center justify-center mb-2">
+        <i data-lucide="file-spreadsheet" class="w-6 h-6"></i>
+      </div>
+      <h3 class="font-bold text-sm text-slate-800 dark:text-slate-200" data-i18n="dropTitle">Drop fail "LEAK RECORD 2026.xlsx" di sini</h3>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1" data-i18n="dropSub">atau klik untuk manual browse dari komputer</p>
+    </div>
+
+    <!-- HALL OF FAME: TOP 3 PODIUM + ALL-RANKS SLIDER/CAROUSEL -->
+    <div class="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent dark:from-amber-950/40 dark:via-slate-900 dark:to-slate-900 p-5 rounded-2xl border border-amber-300/60 dark:border-amber-700/40 shadow-sm space-y-5">
+      <div class="flex items-center justify-between flex-wrap gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 bg-gradient-to-br from-amber-400 to-amber-600 text-slate-900 rounded-xl shadow-sm">
+            <i data-lucide="trophy" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <span id="hof-main-heading" data-i18n="hofTitle">HALL OF FAME — TOP 3 INDIVIDU</span>
+              <span id="hof-badge-label" class="text-[10px] font-mono bg-amber-200 dark:bg-amber-900/80 text-amber-900 dark:text-amber-200 px-2 py-0.5 rounded-full font-bold uppercase" data-i18n="hofBadge">Most Leaks Handled</span>
+            </h2>
+            <p id="hof-main-sub" class="text-xs text-slate-500 dark:text-slate-400" data-i18n="hofSub">Pengiktirafan bagi juruteknik / pemburu kebocoran dengan jumlah aduan tertinggi</p>
+          </div>
+        </div>
+
+        <!-- Tab Switcher -->
+        <div class="flex items-center gap-1 bg-white/90 dark:bg-slate-800/90 p-1 rounded-xl border border-amber-300/60 dark:border-slate-700 shadow-xs">
+          <button id="btn-tab-tech" onclick="setHofRole('tech')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-amber-500 text-white shadow-xs">
+            <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+            <span data-i18n="tabTech">Juruteknik (Technician)</span>
+          </button>
+          <button id="btn-tab-person" onclick="setHofRole('person')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-amber-600">
+            <i data-lucide="binoculars" class="w-3.5 h-3.5"></i>
+            <span data-i18n="tabPerson">Pemburu Leak (Person / Finder)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 1. PODIUM CARDS (TOP 3) -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="hof-podium-container"></div>
+
+      <!-- 2. HORIZONTAL SLIDER FOR ALL PERSONNEL -->
+      <div id="hof-slider-section" class="border-t border-amber-200/60 dark:border-slate-800 pt-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+            <i data-lucide="list-ordered" class="w-3.5 h-3.5 text-amber-500"></i>
+            <span data-i18n="hofAllRanks">Semua Kedudukan (Scroll Slider)</span>
+            <span id="hof-all-count-badge" class="bg-amber-100 dark:bg-slate-800 text-amber-800 dark:text-amber-300 font-mono text-[10px] px-2 py-0.2 rounded-full">0 staf</span>
+          </span>
+          <div class="flex items-center gap-1">
+            <button onclick="scrollHofSlider('left')" class="p-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 shadow-xs transition" title="Scroll Left">
+              <i data-lucide="chevron-left" class="w-4 h-4 text-slate-600 dark:text-slate-300"></i>
+            </button>
+            <button onclick="scrollHofSlider('right')" class="p-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 shadow-xs transition" title="Scroll Right">
+              <i data-lucide="chevron-right" class="w-4 h-4 text-slate-600 dark:text-slate-300"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="hof-slider-track" class="flex gap-3 overflow-x-auto no-scrollbar scroll-smooth py-1 px-0.5"></div>
+      </div>
+    </div>
+
+<!-- DMA RANKING: TOP 3 LEAK-PRONE DMAs -->
+    <div class="bg-gradient-to-r from-cyan-500/10 via-sky-500/5 to-transparent dark:from-cyan-950/40 dark:via-slate-900 dark:to-slate-900 p-5 rounded-2xl border border-cyan-300/60 dark:border-cyan-700/40 shadow-sm space-y-4">
+      <div class="flex items-center justify-between flex-wrap gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 bg-gradient-to-br from-cyan-500 to-sky-600 text-white rounded-xl shadow-sm">
+            <i data-lucide="map" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <span data-i18n="dmaHofTitle">TOP 3 LEAK-PRONE DMAs</span>
+              <span class="text-[10px] font-mono bg-cyan-200 dark:bg-cyan-900/80 text-cyan-900 dark:text-cyan-200 px-2 py-0.5 rounded-full font-bold uppercase" data-i18n="dmaHofBadge">Hotspot Kebocoran</span>
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="dmaHofSub">Kawasan DMA dengan frekuensi aduan kebocoran paip tertinggi untuk pemantauan NRW</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 bg-white/80 dark:bg-slate-800/80 px-3 py-1.5 rounded-xl border border-cyan-200 dark:border-slate-700 text-xs font-semibold">
+          <label class="flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="chk-include-not-in-dma" class="rounded text-cyan-600 focus:ring-cyan-500 w-4 h-4 cursor-pointer" onchange="updateDmaHallOfFame()">
+            <span class="text-slate-700 dark:text-slate-300" data-i18n="lblIncludeNotInDma">Sertakan "NOT IN DMA"</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- PODIUM CARDS: DMA -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="dma-podium-container"></div>
+
+      <!-- TOP 20 DMA HORIZONTAL SLIDER CAROUSEL -->
+      <div id="dma-slider-section" class="border-t border-cyan-200/60 dark:border-slate-800 pt-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+            <i data-lucide="list-ordered" class="w-3.5 h-3.5 text-cyan-600"></i>
+            <span data-i18n="dmaAllRanks">Senarai Top 20 DMA (Scroll Slider)</span>
+            <span id="dma-all-count-badge" class="bg-cyan-100 dark:bg-slate-800 text-cyan-800 dark:text-cyan-300 font-mono text-[10px] px-2 py-0.2 rounded-full">Top 20</span>
+          </span>
+          <div class="flex items-center gap-1">
+            <button onclick="scrollDmaSlider('left')" class="p-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-cyan-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 shadow-xs transition" title="Scroll Left">
+              <i data-lucide="chevron-left" class="w-4 h-4 text-slate-600 dark:text-slate-300"></i>
+            </button>
+            <button onclick="scrollDmaSlider('right')" class="p-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-cyan-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 shadow-xs transition" title="Scroll Right">
+              <i data-lucide="chevron-right" class="w-4 h-4 text-slate-600 dark:text-slate-300"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="dma-slider-track" class="flex gap-3 overflow-x-auto no-scrollbar scroll-smooth py-1 px-0.5"></div>
+      </div>
+    </div>
+
+    <!-- FILTER / MULTI-SELECTION SLICER BAR -->
+    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-sky-100 dark:border-slate-800 shadow-sm space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-sky-800 dark:text-sky-400 flex items-center gap-1.5">
+          <i data-lucide="check-square" class="w-3.5 h-3.5"></i>
+          <span data-i18n="filterTitle">Multi-Selection Filters</span>
+        </span>
+        <span id="active-filter-badge" class="text-[11px] font-mono text-slate-500">Showing all records</span>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 text-xs">
+        <!-- Zone -->
+        <div class="relative" data-filter="zone">
+          <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1" data-i18n="lblZone">Zone</label>
+          <button type="button" class="multi-btn w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 font-medium flex items-center justify-between text-left">
+            <span class="btn-label truncate">All Zones</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 ml-1 opacity-60 flex-shrink-0"></i>
+          </button>
+          <div class="multi-dropdown absolute left-0 right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-30 p-2 max-h-60 overflow-y-auto">
+            <div class="flex justify-between items-center pb-1 mb-1 border-b border-slate-100 dark:border-slate-700 text-[10px]">
+              <button class="btn-sel-all text-sky-600 font-bold hover:underline" data-i18n="btnSelectAll">All</button>
+              <button class="btn-sel-clear text-rose-500 font-bold hover:underline" data-i18n="btnClear">Clear</button>
+            </div>
+            <div class="options-container space-y-1"></div>
+          </div>
+        </div>
+
+        <!-- District -->
+        <div class="relative" data-filter="district">
+          <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1" data-i18n="lblDistrict">District</label>
+          <button type="button" class="multi-btn w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 font-medium flex items-center justify-between text-left">
+            <span class="btn-label truncate">All Districts</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 ml-1 opacity-60 flex-shrink-0"></i>
+          </button>
+          <div class="multi-dropdown absolute left-0 right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-30 p-2 max-h-60 overflow-y-auto">
+            <div class="flex justify-between items-center pb-1 mb-1 border-b border-slate-100 dark:border-slate-700 text-[10px]">
+              <button class="btn-sel-all text-sky-600 font-bold hover:underline" data-i18n="btnSelectAll">All</button>
+              <button class="btn-sel-clear text-rose-500 font-bold hover:underline" data-i18n="btnClear">Clear</button>
+            </div>
+            <div class="options-container space-y-1"></div>
+          </div>
+        </div>
+
+        <!-- DMA -->
+        <div class="relative" data-filter="dma">
+          <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1">DMA</label>
+          <button type="button" class="multi-btn w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 font-medium flex items-center justify-between text-left">
+            <span class="btn-label truncate">All DMAs</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 ml-1 opacity-60 flex-shrink-0"></i>
+          </button>
+          <div class="multi-dropdown absolute left-0 right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-30 p-2 max-h-72 overflow-y-auto min-w-[210px]">
+            <div class="pb-1 mb-1 border-b border-slate-100 dark:border-slate-700 space-y-1.5">
+              <input type="text" class="dma-search-input w-full bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded px-2 py-1 text-[11px] outline-none focus:ring-1 focus:ring-sky-500" placeholder="Search DMA...">
+              <div class="flex justify-between items-center text-[10px]">
+                <button class="btn-sel-all text-sky-600 font-bold hover:underline" data-i18n="btnSelectAll">All</button>
+                <button class="btn-sel-clear text-rose-500 font-bold hover:underline" data-i18n="btnClear">Clear</button>
+              </div>
+            </div>
+            <div class="options-container space-y-1"></div>
+          </div>
+        </div>
+
+        <!-- Technician -->
+        <div class="relative" data-filter="tech">
+          <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1" data-i18n="lblTech">Technician</label>
+          <button type="button" class="multi-btn w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 font-medium flex items-center justify-between text-left">
+            <span class="btn-label truncate">All Technicians</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 ml-1 opacity-60 flex-shrink-0"></i>
+          </button>
+          <div class="multi-dropdown absolute left-0 right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-30 p-2 max-h-60 overflow-y-auto">
+            <div class="flex justify-between items-center pb-1 mb-1 border-b border-slate-100 dark:border-slate-700 text-[10px]">
+              <button class="btn-sel-all text-sky-600 font-bold hover:underline" data-i18n="btnSelectAll">All</button>
+              <button class="btn-sel-clear text-rose-500 font-bold hover:underline" data-i18n="btnClear">Clear</button>
+            </div>
+            <div class="options-container space-y-1"></div>
+          </div>
+        </div>
+
+        <!-- Department -->
+        <div class="relative" data-filter="dept">
+          <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1" data-i18n="lblDept">Department</label>
+          <button type="button" class="multi-btn w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 font-medium flex items-center justify-between text-left">
+            <span class="btn-label truncate">All Departments</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 ml-1 opacity-60 flex-shrink-0"></i>
+          </button>
+          <div class="multi-dropdown absolute left-0 right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-30 p-2 max-h-60 overflow-y-auto">
+            <div class="flex justify-between items-center pb-1 mb-1 border-b border-slate-100 dark:border-slate-700 text-[10px]">
+              <button class="btn-sel-all text-sky-600 font-bold hover:underline" data-i18n="btnSelectAll">All</button>
+              <button class="btn-sel-clear text-rose-500 font-bold hover:underline" data-i18n="btnClear">Clear</button>
+            </div>
+            <div class="options-container space-y-1"></div>
+          </div>
+        </div>
+
+        <!-- Type of Leak -->
+        <div class="relative" data-filter="leakType">
+          <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1" data-i18n="lblLeakType">Type of Leak</label>
+          <button type="button" class="multi-btn w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 font-medium flex items-center justify-between text-left">
+            <span class="btn-label truncate">All Leak Types</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 ml-1 opacity-60 flex-shrink-0"></i>
+          </button>
+          <div class="multi-dropdown absolute left-0 right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-30 p-2 max-h-60 overflow-y-auto">
+            <div class="flex justify-between items-center pb-1 mb-1 border-b border-slate-100 dark:border-slate-700 text-[10px]">
+              <button class="btn-sel-all text-sky-600 font-bold hover:underline" data-i18n="btnSelectAll">All</button>
+              <button class="btn-sel-clear text-rose-500 font-bold hover:underline" data-i18n="btnClear">Clear</button>
+            </div>
+            <div class="options-container space-y-1"></div>
+          </div>
+        </div>
+
+        <!-- Month -->
+        <div class="relative" data-filter="month">
+          <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1" data-i18n="lblMonth">Month</label>
+          <button type="button" class="multi-btn w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 font-medium flex items-center justify-between text-left">
+            <span class="btn-label truncate">All Months</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 ml-1 opacity-60 flex-shrink-0"></i>
+          </button>
+          <div class="multi-dropdown absolute left-0 right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-30 p-2 max-h-60 overflow-y-auto">
+            <div class="flex justify-between items-center pb-1 mb-1 border-b border-slate-100 dark:border-slate-700 text-[10px]">
+              <button class="btn-sel-all text-sky-600 font-bold hover:underline" data-i18n="btnSelectAll">All</button>
+              <button class="btn-sel-clear text-rose-500 font-bold hover:underline" data-i18n="btnClear">Clear</button>
+            </div>
+            <div class="options-container space-y-1"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- METRIC KPI CARDS -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+      <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-sky-100 dark:border-slate-800 shadow-sm">
+        <span class="text-xs text-slate-500 dark:text-slate-400 font-medium" data-i18n="kpiTotal">Total Leak Records</span>
+        <div class="text-2xl font-extrabold text-sky-800 dark:text-sky-300 font-mono mt-1" id="kpi-total">0</div>
+        <span class="text-[10px] text-slate-400" data-i18n="kpiTotalSub">Total logged cases</span>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-sky-100 dark:border-slate-800 shadow-sm">
+        <span class="text-xs text-emerald-600 dark:text-emerald-400 font-medium" data-i18n="kpiClosed">Cases Resolved (Closed)</span>
+        <div class="text-2xl font-extrabold text-emerald-600 font-mono mt-1" id="kpi-closed">0</div>
+        <span class="text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold" id="kpi-closed-rate">0% completed</span>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-sky-100 dark:border-slate-800 shadow-sm">
+        <span class="text-xs text-amber-600 dark:text-amber-400 font-medium" data-i18n="kpiOpen">Active (Open / Pending)</span>
+        <div class="text-2xl font-extrabold text-amber-600 font-mono mt-1" id="kpi-open">0</div>
+        <span class="text-[10px] text-slate-400" data-i18n="kpiOpenSub">Requires follow-up</span>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-sky-100 dark:border-slate-800 shadow-sm">
+        <span class="text-xs text-purple-600 dark:text-purple-400 font-medium" data-i18n="kpiDays">Avg Resolution Days</span>
+        <div class="flex items-baseline gap-1 mt-1">
+          <span class="text-2xl font-extrabold text-purple-700 dark:text-purple-300 font-mono" id="kpi-avg-days">0.0</span>
+          <span class="text-xs text-slate-400" data-i18n="kpiDaysUnit">days</span>
+        </div>
+        <span class="text-[10px] text-slate-400" data-i18n="kpiDaysSub">From Open to Close</span>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-sky-100 dark:border-slate-800 shadow-sm">
+        <span class="text-xs text-cyan-700 dark:text-cyan-400 font-medium" data-i18n="kpiGps">GPS Coordinate Logged</span>
+        <div class="text-2xl font-extrabold text-cyan-600 font-mono mt-1" id="kpi-gps">0</div>
+        <span class="text-[10px] text-cyan-700 dark:text-cyan-400 font-semibold" id="kpi-gps-rate">0% on map</span>
+      </div>
+    </div>
+
+    <!-- VISUALIZATIONS SECTION: CHARTS + MAP -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-sky-100 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-sm text-slate-800 dark:text-slate-200 flex items-center gap-2">
+            <i data-lucide="trending-up" class="w-4 h-4 text-sky-600"></i>
+            <span data-i18n="chartMonthlyTitle">Monthly Leak Intake</span>
+          </h3>
+          <span class="text-[10px] text-slate-400 font-mono" data-i18n="chartMonthlySub">Open vs Closed</span>
+        </div>
+        <div class="h-64">
+          <canvas id="chart-monthly"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-sky-100 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-sm text-slate-800 dark:text-slate-200 flex items-center gap-2">
+            <i data-lucide="pie-chart" class="w-4 h-4 text-cyan-600"></i>
+            <span data-i18n="chartTypeTitle">Leak Category Distribution</span>
+          </h3>
+        </div>
+        <div class="h-64 flex items-center justify-center">
+          <canvas id="chart-leak-types"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-sky-100 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-sm text-slate-800 dark:text-slate-200 flex items-center gap-2">
+            <i data-lucide="users" class="w-4 h-4 text-purple-600"></i>
+            <span data-i18n="chartTechTitle">Workload by Technician</span>
+          </h3>
+        </div>
+        <div class="h-64">
+          <canvas id="chart-technician"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- INTERACTIVE MAP SECTION WITH HEATMAP & RESIZE TOGGLE -->
+    <div id="map-container" class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-sky-100 dark:border-slate-800 shadow-sm space-y-3 transition-all duration-300">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <div class="flex items-center gap-2">
+          <i data-lucide="map-pin" class="w-5 h-5 text-rose-500"></i>
+          <div>
+            <h3 class="font-bold text-sm text-slate-900 dark:text-slate-100" data-i18n="mapTitle">Seberang Perai Leak Distribution Map</h3>
+            <p class="text-xs text-slate-400" data-i18n="mapSub">Peta titik lokasi kebocoran berdasarkan GPS yang direkodkan</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+            <button id="btn-mode-cluster" onclick="setMapLayerMode('cluster')" class="px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-sky-700 dark:text-sky-300 shadow-xs flex items-center gap-1 transition">
+              <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+              <span data-i18n="modeCluster">Kluster</span>
+            </button>
+            <button id="btn-mode-heat" onclick="setMapLayerMode('heat')" class="px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300 hover:text-rose-500 flex items-center gap-1 transition">
+              <i data-lucide="flame" class="w-3.5 h-3.5"></i>
+              <span data-i18n="modeHeat">Heatmap</span>
+            </button>
+          </div>
+
+          <span id="map-status-badge" class="badge text-xs font-mono bg-sky-100 dark:bg-sky-900 text-sky-800 dark:text-sky-200 px-3 py-1 rounded-full">
+            Plotting 0 points
+          </span>
+
+          <button id="btn-toggle-map-size" onclick="toggleMapSize()" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-sky-50 dark:bg-slate-800 hover:bg-sky-100 dark:hover:bg-slate-700 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-slate-700 text-xs font-semibold transition" title="Besarkan / Kecilkan Peta">
+            <i data-lucide="maximize-2" class="w-3.5 h-3.5" id="map-resize-icon"></i>
+            <span id="map-resize-text" data-i18n="btnExpandMap">Besarkan Peta</span>
+          </button>
+        </div>
+      </div>
+      <div id="map"></div>
+    </div>
+
+    <!-- FILTERED DATA TABLE WITH PAGINATION & PAGE SIZE DROPDOWN -->
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-sky-100 dark:border-slate-800 shadow-sm overflow-hidden">
+      <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between flex-wrap gap-3">
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="table-2" class="w-4 h-4 text-sky-600"></i>
+            <h3 class="font-bold text-sm text-slate-800 dark:text-slate-200" data-i18n="tableTitle">Filtered Leak Operations Log</h3>
+          </div>
+          <span id="table-row-count" class="text-xs font-mono bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded text-slate-600 dark:text-slate-400">0 rows</span>
+        </div>
+
+        <div class="flex items-center gap-3 flex-wrap">
+          <div class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
+            <label for="page-size-select" class="font-medium" data-i18n="lblShow">Papar:</label>
+            <select id="page-size-select" onchange="changePageSize(this.value)" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-xs font-semibold outline-none focus:ring-1 focus:ring-sky-500">
+              <option value="30">30 kes</option>
+              <option value="50" selected>50 kes</option>
+              <option value="100">100 kes</option>
+              <option value="all">Semua</option>
+            </select>
+          </div>
+
+          <button id="btn-export-excel" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-xs transition inline-flex items-center gap-1.5">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+            <span data-i18n="exportBtn">Export Table</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto max-h-[500px] overflow-y-auto">
+        <table class="w-full text-left text-xs border-collapse font-sans">
+          <thead class="sticky top-0 bg-sky-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold uppercase text-[10px] tracking-wider border-b border-sky-200 dark:border-slate-700">
+            <tr>
+              <th class="py-2.5 px-3">SR No</th>
+              <th class="py-2.5 px-3" data-i18n="thDateOpen">Date Open</th>
+              <th class="py-2.5 px-3" data-i18n="thZone">Zone</th>
+              <th class="py-2.5 px-3" data-i18n="thDistrict">District</th>
+              <th class="py-2.5 px-3">DMA</th>
+              <th class="py-2.5 px-3" data-i18n="thTech">Technician</th>
+              <th class="py-2.5 px-3" data-i18n="thPerson">Finder (Person)</th>
+              <th class="py-2.5 px-3" data-i18n="thLeakType">Type of Leak</th>
+              <th class="py-2.5 px-3 text-right" data-i18n="thDays">Days</th>
+              <th class="py-2.5 px-3 text-center" data-i18n="thStatus">Status</th>
+            </tr>
+          </thead>
+          <tbody id="table-body" class="divide-y divide-slate-100 dark:divide-slate-800 font-mono text-slate-700 dark:text-slate-300">
+            <tr>
+              <td colspan="10" class="py-8 text-center text-slate-400 font-sans" data-i18n="tableEmpty">Sila muat naik fail Excel untuk memaparkan data.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination Footer Controls -->
+      <div id="pagination-controls" class="p-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between flex-wrap gap-2 text-xs bg-slate-50/50 dark:bg-slate-800/40">
+        <span id="pagination-info" class="text-slate-500 font-medium">Page 1 of 1 (0 items)</span>
+        <div class="flex items-center gap-1">
+          <button id="btn-page-first" onclick="goToPage(1)" class="px-2.5 py-1 rounded bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 font-bold text-slate-700 dark:text-slate-200 hover:bg-sky-50 disabled:opacity-40 disabled:cursor-not-allowed">
+            ⏮️ First
+          </button>
+          <button id="btn-page-prev" onclick="prevPage()" class="px-2.5 py-1 rounded bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 font-bold text-slate-700 dark:text-slate-200 hover:bg-sky-50 disabled:opacity-40 disabled:cursor-not-allowed">
+            ◀️ Prev
+          </button>
+          <span id="pagination-current-page" class="px-3 py-1 font-mono font-bold bg-sky-600 text-white rounded shadow-2xs">1</span>
+          <button id="btn-page-next" onclick="nextPage()" class="px-2.5 py-1 rounded bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 font-bold text-slate-700 dark:text-slate-200 hover:bg-sky-50 disabled:opacity-40 disabled:cursor-not-allowed">
+            Next ▶️
+          </button>
+          <button id="btn-page-last" onclick="goToLastPage()" class="px-2.5 py-1 rounded bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 font-bold text-slate-700 dark:text-slate-200 hover:bg-sky-50 disabled:opacity-40 disabled:cursor-not-allowed">
+            Last ⏭️
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- EXECUTIVE DMA PRINT REPORT TEMPLATE -->
+  <div id="print-report-container" class="hidden bg-white text-slate-900 p-8 font-sans">
+    <div class="border-b-2 border-sky-700 pb-4 mb-6 flex justify-between items-start">
+      <div>
+        <h1 class="text-xl font-extrabold text-sky-950 uppercase tracking-tight">Perbadanan Bekalan Air Pulau Pinang (PBAPP)</h1>
+        <h2 class="text-sm font-bold text-sky-800">Laporan Eksekutif Pemantauan Kebocoran Paip — Unit NRW Seberang Perai</h2>
+        <p class="text-xs text-slate-500 mt-1">Dijana secara automatik melalui NRW Spatial Leak Ops Analyzer</p>
+      </div>
+      <div class="text-right text-xs font-mono">
+        <div><strong>Tarikh Cetakan:</strong> <span id="rpt-print-date">--</span></div>
+        <div><strong>Status Tapisan:</strong> <span id="rpt-filter-status" class="text-sky-700 font-bold">Semua Rekod</span></div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-4 gap-4 mb-6 text-xs">
+      <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
+        <span class="text-slate-500 font-semibold block text-[10px] uppercase">Jumlah Kes Dilog</span>
+        <span class="text-xl font-bold font-mono text-sky-900" id="rpt-total-cases">0</span>
+      </div>
+      <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
+        <span class="text-emerald-700 font-semibold block text-[10px] uppercase">Kes Selesai (Closed)</span>
+        <span class="text-xl font-bold font-mono text-emerald-800" id="rpt-closed-cases">0</span>
+        <span class="text-[10px] text-emerald-600 block mt-0.5" id="rpt-closed-pct">0%</span>
+      </div>
+      <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl">
+        <span class="text-amber-700 font-semibold block text-[10px] uppercase">Kes Aktif (Open)</span>
+        <span class="text-xl font-bold font-mono text-amber-800" id="rpt-open-cases">0</span>
+      </div>
+      <div class="p-3 bg-purple-50 border border-purple-200 rounded-xl">
+        <span class="text-purple-700 font-semibold block text-[10px] uppercase">Purata Hari Selesai</span>
+        <span class="text-xl font-bold font-mono text-purple-900" id="rpt-avg-days">0.0 d</span>
+      </div>
+    </div>
+
+    <div class="mb-6 p-4 bg-sky-50/50 border border-sky-200 rounded-xl text-xs space-y-1.5">
+      <h3 class="font-bold text-sky-950 uppercase tracking-wide text-[11px]">Ringkasan Diagnostik Kawasan Terpilih:</h3>
+      <div class="grid grid-cols-2 gap-4 pt-1">
+        <div><strong>DMA Terpilih:</strong> <span id="rpt-dma-name" class="font-mono text-sky-800">Semua DMA</span></div>
+        <div><strong>Zon & Daerah Terlibat:</strong> <span id="rpt-zones" class="font-mono text-sky-800">-</span></div>
+        <div><strong>Majoriti Jenis Kerosakan:</strong> <span id="rpt-main-type" class="font-semibold text-rose-700">-</span></div>
+        <div><strong>Juruteknik Utama Mengendali:</strong> <span id="rpt-top-tech" class="font-semibold text-slate-800">-</span></div>
+      </div>
+    </div>
+
+    <div class="mb-6">
+      <h3 class="font-bold text-xs uppercase text-slate-700 mb-2">Senarai Aduan & Status Pembaikan Terperinci:</h3>
+      <table class="w-full text-left text-[10px] border-collapse border border-slate-300">
+        <thead class="bg-slate-100 text-slate-800 font-bold uppercase">
+          <tr>
+            <th class="p-1.5 border border-slate-300">No. SR</th>
+            <th class="p-1.5 border border-slate-300">Tarikh Buka</th>
+            <th class="p-1.5 border border-slate-300">Daerah</th>
+            <th class="p-1.5 border border-slate-300">DMA</th>
+            <th class="p-1.5 border border-slate-300">Alamat Lokasi</th>
+            <th class="p-1.5 border border-slate-300">Juruteknik</th>
+            <th class="p-1.5 border border-slate-300">Finder (Person)</th>
+            <th class="p-1.5 border border-slate-300">Jenis Bocor</th>
+            <th class="p-1.5 border border-slate-300 text-center">Status</th>
+          </tr>
+        </thead>
+        <tbody id="rpt-table-body" class="divide-y divide-slate-200 font-mono"></tbody>
+      </table>
+      <p class="text-[9px] text-slate-400 mt-1 italic">* Memaparkan 25 rekod teratas mengikut tapisan semasa bagi tujuan ringkasan cetakan eksekutif.</p>
+    </div>
+
+    <div class="grid grid-cols-2 gap-12 pt-8 text-xs border-t border-slate-200">
+      <div>
+        <p class="text-slate-500 mb-12">Disediakan Oleh:</p>
+        <div class="border-b border-slate-400 w-48"></div>
+        <p class="font-bold mt-1">Juruteknik / Pasukan NRW SP</p>
+        <p class="text-slate-500 text-[10px]">PBAPP Seberang Perai</p>
+      </div>
+      <div>
+        <p class="text-slate-500 mb-12">Disahkan Oleh:</p>
+        <div class="border-b border-slate-400 w-48"></div>
+        <p class="font-bold mt-1">Jurutera / Pengurus NRW</p>
+        <p class="text-slate-500 text-[10px]">PBAPP Seberang Perai</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPT BLOCK: FULL WORKING JAVASCRIPT ENGINE -->
+<script>
+    // ============================================
+    // 1. DICTIONARY (DUAL LANGUAGE)
+    // ============================================
+    const I18N = {
+      bm: {
+        appTitle: 'ANALISIS OPERASI KEBOCORAN (LEAK OPS)',
+        appSub: 'Pemantau Telemetri & Operasi Kebocoran NRW — PBAPP',
+        uploadBtn: 'Muat Naik .xlsx',
+        resetBtn: 'Set Semula Penapis',
+        btnDmaReport: 'Laporan PDF DMA',
+        dropTitle: 'Letakkan fail "LEAK RECORD 2026.xlsx" di sini',
+        dropSub: 'atau klik untuk pilih fail dari komputer',
+        hofTitleTech: 'HALL OF FAME — TOP 3 JURUTEKNIK',
+        hofTitlePerson: 'HALL OF FAME — TOP 3 PEMBURU KEBOCORAN (FINDER)',
+        hofBadgeTech: 'Paling Banyak Kes Diuruskan',
+        hofBadgePerson: 'Paling Banyak Kes Dijumpai',
+        hofSubTech: 'Pengiktirafan kepada juruteknik dengan jumlah penyelesaian aduan tertinggi',
+        hofSubPerson: 'Pengiktirafan kepada pemburu kebocoran / staf yang paling banyak mengesan paip bocor',
+        tabTech: 'Juruteknik (Technician)',
+        tabPerson: 'Pemburu Kebocoran (Person / Finder)',
+        hofAllRanks: 'Semua Kedudukan (Scroll Slider)',
+        hofDynamic: 'Dikira mengikut penapis semasa',
+        hofRank1: 'JUARA (RANK 1)',
+        hofRank2: 'NAIB JUARA (RANK 2)',
+        hofRank3: 'TEMPAT KE-3 (RANK 3)',
+        hofCases: 'Kes',
+        hofAvgDays: 'Purata Hari',
+        hofResolved: 'Selesai',
+        dmaHofTitle: 'TOP 3 DMA PALING KERAP BOCOR',
+        dmaHofBadge: 'Hotspot Kebocoran',
+        dmaHofSub: 'Kawasan DMA dengan aduan kebocoran tertinggi bagi pemantauan penggantian paip NRW',
+        dmaAllRanks: 'Senarai Top 20 DMA (Scroll Slider)',
+        lblIncludeNotInDma: 'Sertakan "NOT IN DMA"',
+        dmaRank1: 'HOTSPOT #1',
+        dmaRank2: 'HOTSPOT #2',
+        dmaRank3: 'HOTSPOT #3',
+        dmaDistrict: 'Daerah',
+        dmaMainType: 'Majoriti',
+        modeCluster: 'Kluster',
+        modeHeat: 'Peta Haba (Heatmap)',
+        filterTitle: 'Penapis Pelbagai Pilihan (Multi-Selection)',
+        lblZone: 'Zon (Zone)',
+        lblDistrict: 'Daerah (District)',
+        lblDma: 'DMA',
+        lblTech: 'Juruteknik (Technician)',
+        lblDept: 'Jabatan (Department)',
+        lblLeakType: 'Jenis Kebocoran',
+        lblMonth: 'Bulan (Month)',
+        btnSelectAll: 'Pilih Semua',
+        btnClear: 'Padam Semua',
+        itemsSelected: 'item dipilih',
+        kpiTotal: 'Jumlah Rekod Kebocoran',
+        kpiTotalSub: 'Jumlah keseluruhan kes dilog',
+        kpiClosed: 'Kes Selesai (Closed)',
+        kpiOpen: 'Kes Aktif (Open / Pending)',
+        kpiOpenSub: 'Memerlukan tindakan lanjut',
+        kpiDays: 'Purata Hari Selesai',
+        kpiDaysUnit: 'hari',
+        kpiDaysSub: 'Dari Buka ke Selesai',
+        kpiGps: 'Koordinat GPS Direkod',
+        chartMonthlyTitle: 'Kemasukan Kes Bulanan',
+        chartMonthlySub: 'Buka (Open) vs Selesai (Closed)',
+        chartTypeTitle: 'Pecahan Kategori Kebocoran',
+        chartTechTitle: 'Beban Tugas Mengikut Juruteknik',
+        mapTitle: 'Peta Taburan Kebocoran Seberang Perai',
+        mapSub: 'Peta titik lokasi kebocoran berdasarkan koordinat GPS yang direkodkan',
+        btnExpandMap: 'Besarkan Peta',
+        btnContractMap: 'Saiz Asal',
+        popupAddress: 'Alamat Lokasi:',
+        popupFinder: 'Dijumpai Oleh (Person):',
+        tableTitle: 'Log Operasi Kebocoran Ditapis',
+        exportBtn: 'Eksport Jadual (Excel)',
+        lblShow: 'Papar:',
+        thDateOpen: 'Tarikh Buka',
+        thZone: 'Zon',
+        thDistrict: 'Daerah',
+        thTech: 'Juruteknik',
+        thPerson: 'Dijumpai (Person)',
+        thLeakType: 'Jenis Kebocoran',
+        thDays: 'Hari',
+        thStatus: 'Status Kes',
+        tableEmpty: 'Sila muat naik fail Excel untuk memaparkan data.',
+        noMatching: 'Tiada padanan rekod dijumpai mengikut tapisan semasa.',
+        plotting: 'Memplot {n} titik',
+        showingRows: 'Memaparkan rekod {start}–{end} daripada {total}',
+        filteredBadge: 'Ditapis: {filtered} daripada {total} rekod',
+        pageInfo: 'Muka surat {page} daripada {pages} ({total} kes)'
+      },
+      en: {
+        appTitle: 'LEAK OPS ANALYZER',
+        appSub: 'NRW Operations & Leak Telemetry Tracker — PBAPP',
+        uploadBtn: 'Upload .xlsx',
+        resetBtn: 'Reset Filters',
+        btnDmaReport: 'DMA PDF Report',
+        dropTitle: 'Drop "LEAK RECORD 2026.xlsx" file here',
+        dropSub: 'or click to manually browse from computer',
+        hofTitleTech: 'HALL OF FAME — TOP 3 TECHNICIANS',
+        hofTitlePerson: 'HALL OF FAME — TOP 3 LEAK FINDERS (PERSON)',
+        hofBadgeTech: 'Most Leaks Handled',
+        hofBadgePerson: 'Most Leaks Found',
+        hofSubTech: 'Recognition for technicians with the highest leak resolution volume',
+        hofSubPerson: 'Recognition for field personnel / labourers who detected the highest number of leaks',
+        tabTech: 'Technician',
+        tabPerson: 'Finder (Person / Labourer)',
+        hofAllRanks: 'All Ranks (Horizontal Slider)',
+        hofDynamic: 'Calculated based on current filters',
+        hofRank1: 'CHAMPION (RANK 1)',
+        hofRank2: 'RUNNER UP (RANK 2)',
+        hofRank3: '3RD PLACE (RANK 3)',
+        hofCases: 'Cases',
+        hofAvgDays: 'Avg Days',
+        hofResolved: 'Resolved',
+        dmaHofTitle: 'TOP 3 LEAK-PRONE DMAs',
+        dmaHofBadge: 'Leak Hotspots',
+        dmaHofSub: 'DMA areas with the highest frequency of leak complaints for targeted NRW pipe renewal',
+        dmaAllRanks: 'Top 20 DMAs List (Scroll Slider)',
+        lblIncludeNotInDma: 'Include "NOT IN DMA"',
+        dmaRank1: 'HOTSPOT #1',
+        dmaRank2: 'HOTSPOT #2',
+        dmaRank3: 'HOTSPOT #3',
+        dmaDistrict: 'District',
+        dmaMainType: 'Majority',
+        modeCluster: 'Clusters',
+        modeHeat: 'Heatmap',
+        filterTitle: 'Multi-Selection Filters',
+        lblZone: 'Zone',
+        lblDistrict: 'District',
+        lblDma: 'DMA',
+        lblTech: 'Technician',
+        lblDept: 'Department',
+        lblLeakType: 'Type of Leak',
+        lblMonth: 'Month',
+        btnSelectAll: 'Select All',
+        btnClear: 'Clear All',
+        itemsSelected: 'items selected',
+        kpiTotal: 'Total Leak Records',
+        kpiTotalSub: 'Total logged cases',
+        kpiClosed: 'Cases Resolved (Closed)',
+        kpiOpen: 'Active (Open / Pending)',
+        kpiOpenSub: 'Requires follow-up',
+        kpiDays: 'Avg Resolution Days',
+        kpiDaysUnit: 'days',
+        kpiDaysSub: 'From Open to Close',
+        kpiGps: 'GPS Coordinate Logged',
+        chartMonthlyTitle: 'Monthly Leak Intake',
+        chartMonthlySub: 'Open vs Closed',
+        chartTypeTitle: 'Leak Category Distribution',
+        chartTechTitle: 'Workload by Technician',
+        mapTitle: 'Seberang Perai Leak Distribution Map',
+        mapSub: 'Leak point distribution based on logged GPS coordinates',
+        btnExpandMap: 'Expand Map',
+        btnContractMap: 'Default Size',
+        popupAddress: 'Location Address:',
+        popupFinder: 'Found By (Person):',
+        tableTitle: 'Filtered Leak Operations Log',
+        exportBtn: 'Export Table (Excel)',
+        lblShow: 'Show:',
+        thDateOpen: 'Date Open',
+        thZone: 'Zone',
+        thDistrict: 'District',
+        thTech: 'Technician',
+        thPerson: 'Finder (Person)',
+        thLeakType: 'Type of Leak',
+        thDays: 'Days',
+        thStatus: 'Case Status',
+        tableEmpty: 'Please upload an Excel file to view data.',
+        noMatching: 'No matching records found for current filters.',
+        plotting: 'Plotting {n} points',
+        showingRows: 'Showing records {start}–{end} of {total}',
+        filteredBadge: 'Filtered: {filtered} of {total} records',
+        pageInfo: 'Page {page} of {pages} ({total} cases)'
+      }
+    };
+
+    let CURRENT_LANG = 'bm';
+    let CURRENT_HOF_ROLE = 'tech';
+    let CURRENT_PAGE = 1;
+    let PAGE_SIZE = 50;
+
+    let RAW_DATA = [];
+    let FILTERED_DATA = [];
+
+    let chartMonthlyInstance = null;
+    let chartTypesInstance = null;
+    let chartTechInstance = null;
+    let mapInstance = null;
+    let markerClusterGroup = null;
+    let heatLayerGroup = null;
+    let CURRENT_MAP_MODE = 'cluster';
+
+    const FILTERS = {
+      zone: new Set(),
+      district: new Set(),
+      dma: new Set(),
+      tech: new Set(),
+      dept: new Set(),
+      leakType: new Set(),
+      month: new Set()
+    };
+
+    const FILTER_OPTIONS = {
+      zone: [],
+      district: [],
+      dma: [],
+      tech: [],
+      dept: [],
+      leakType: [],
+      month: []
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      try { lucide.createIcons(); } catch(e){}
+      try { initMap(); } catch(e){ console.error("Map error:", e); }
+      try { setupEvents(); } catch(e){ console.error("Events error:", e); }
+      try { initDarkMode(); } catch(e){}
+      try { setLanguage('bm'); } catch(e){}
+    });
+
+    function initDarkMode() {
+      const toggle = document.getElementById('btn-toggle-dark');
+      const icon = document.getElementById('dark-icon');
+      if (!toggle) return;
+      toggle.addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+        const isDark = document.documentElement.classList.contains('dark');
+        if (icon) icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+        try { lucide.createIcons(); } catch(e){}
+        if (chartMonthlyInstance) updateDashboard();
+      });
+    }
+
+    function initMap() {
+      if (typeof L === 'undefined') return;
+      mapInstance = L.map('map', { maxZoom: 19 }).setView([5.36, 100.45], 11);
+
+      L.tileLayer('https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=cb1_4qk3_1_02a2ee6f3d0d2602322a3747', {
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+        maxNativeZoom: 18,
+        maxZoom: 19
+      }).addTo(mapInstance);
+
+      if (typeof L.markerClusterGroup === 'function') {
+        markerClusterGroup = L.markerClusterGroup({
+          maxClusterRadius: 40,
+          spiderfyOnMaxZoom: true,
+          showCoverageOnHover: false
+        });
+        mapInstance.addLayer(markerClusterGroup);
+      }
+    }
+
+    function setMapLayerMode(mode) {
+      CURRENT_MAP_MODE = mode;
+      const btnCluster = document.getElementById('btn-mode-cluster');
+      const btnHeat = document.getElementById('btn-mode-heat');
+
+      if (mode === 'cluster') {
+        if (btnCluster) btnCluster.className = "px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-sky-700 dark:text-sky-300 shadow-xs flex items-center gap-1 transition";
+        if (btnHeat) btnHeat.className = "px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300 hover:text-rose-500 flex items-center gap-1 transition";
+      } else {
+        if (btnHeat) btnHeat.className = "px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 text-rose-600 dark:text-rose-400 shadow-xs flex items-center gap-1 transition font-bold";
+        if (btnCluster) btnCluster.className = "px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300 hover:text-sky-600 flex items-center gap-1 transition";
+      }
+      updateMap();
+    }
+
+    function toggleMapSize() {
+      const container = document.getElementById('map-container');
+      const text = document.getElementById('map-resize-text');
+      const icon = document.getElementById('map-resize-icon');
+      const t = I18N[CURRENT_LANG];
+
+      if (!container) return;
+      const isExpanded = container.classList.toggle('is-expanded');
+      if (text && t) text.textContent = isExpanded ? t.btnContractMap : t.btnExpandMap;
+      if (icon) icon.setAttribute('data-lucide', isExpanded ? 'minimize-2' : 'maximize-2');
+      try { lucide.createIcons(); } catch(e){}
+
+      setTimeout(() => {
+        if (mapInstance) mapInstance.invalidateSize();
+      }, 310);
+    }
+
+    function setLanguage(lang) {
+      CURRENT_LANG = lang;
+      const t = I18N[lang];
+
+      const btnBm = document.getElementById('lang-bm');
+      const btnEn = document.getElementById('lang-en');
+      if (btnBm && btnEn) {
+        btnBm.className = lang === 'bm' 
+          ? 'px-2.5 py-1 rounded-md bg-white text-sky-900 shadow-sm transition' 
+          : 'px-2.5 py-1 rounded-md text-white hover:bg-white/10 transition';
+        btnEn.className = lang === 'en' 
+          ? 'px-2.5 py-1 rounded-md bg-white text-sky-900 shadow-sm transition' 
+          : 'px-2.5 py-1 rounded-md text-white hover:bg-white/10 transition';
+      }
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (t && t[key]) el.textContent = t[key];
+      });
+
+      const mapContainer = document.getElementById('map-container');
+      const resizeText = document.getElementById('map-resize-text');
+      if (mapContainer && resizeText && t) {
+        const isExpanded = mapContainer.classList.contains('is-expanded');
+        resizeText.textContent = isExpanded ? t.btnContractMap : t.btnExpandMap;
+      }
+
+      updateHofHeaderLabels();
+      Object.keys(FILTERS).forEach(k => updateMultiBtnLabel(k));
+
+      if (RAW_DATA.length > 0) {
+        updateDashboard();
+      }
+    }
+
+    function setupEvents() {
+      const dropPanel = document.getElementById('upload-panel');
+      const fileInput = document.getElementById('file-input');
+      const btnUpload = document.getElementById('btn-trigger-upload');
+      const btnReset = document.getElementById('btn-reset-filters');
+      const btnExport = document.getElementById('btn-export-excel');
+
+      if (dropPanel && fileInput) dropPanel.addEventListener('click', () => fileInput.click());
+      if (btnUpload && fileInput) btnUpload.addEventListener('click', () => fileInput.click());
+
+      if (fileInput) {
+        fileInput.addEventListener('change', (e) => {
+          if (e.target.files.length) handleExcelFile(e.target.files[0]);
+        });
+      }
+
+      if (dropPanel) {
+        dropPanel.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          dropPanel.classList.add('border-sky-500', 'bg-sky-50');
+        });
+        dropPanel.addEventListener('dragleave', () => {
+          dropPanel.classList.remove('border-sky-500', 'bg-sky-50');
+        });
+        dropPanel.addEventListener('drop', (e) => {
+          e.preventDefault();
+          dropPanel.classList.remove('border-sky-500', 'bg-sky-50');
+          if (e.dataTransfer.files.length) handleExcelFile(e.dataTransfer.files[0]);
+        });
+      }
+
+      const btnBm = document.getElementById('lang-bm');
+      const btnEn = document.getElementById('lang-en');
+      if (btnBm) btnBm.addEventListener('click', () => setLanguage('bm'));
+      if (btnEn) btnEn.addEventListener('click', () => setLanguage('en'));
+      if (btnReset) btnReset.addEventListener('click', resetAllFilters);
+      if (btnExport) btnExport.addEventListener('click', exportFilteredExcel);
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-filter]')) {
+          document.querySelectorAll('.multi-dropdown').forEach(d => d.classList.remove('open'));
+        }
+      });
+    }
+
+    // ============================================
+    // EXCEL PARSER
+    // ============================================
+    function handleExcelFile(file) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+
+          let sheetName = workbook.SheetNames.find(s => s.trim().toLowerCase() === 'leak record 2026')
+                       || workbook.SheetNames.find(s => s.toLowerCase().includes('leak record') && !s.includes('(') && !s.toLowerCase().includes('copy'))
+                       || workbook.SheetNames.find(s => s.toLowerCase().includes('leak record'))
+                       || workbook.SheetNames[0];
+
+          const worksheet = workbook.Sheets[sheetName];
+          const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: null });
+
+          processParsedRows(rows);
+        } catch (err) {
+          alert('Ralat membaca fail Excel: ' + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function processParsedRows(rows) {
+      if (!rows || rows.length < 8) {
+        alert('Format Excel tidak sah atau tiada data yang mencukupi.');
+        return;
+      }
+
+      let headerIdx = -1;
+      for (let r = 0; r < 12; r++) {
+        if (rows[r] && rows[r].some(val => String(val).toUpperCase().includes('SR NO'))) {
+          headerIdx = r;
+          break;
+        }
+      }
+
+      if (headerIdx === -1) headerIdx = 6;
+      const headers = rows[headerIdx].map(h => String(h || '').trim().toUpperCase());
+
+      const idxSr = headers.findIndex(h => h.includes('SR NO'));
+      const idxOpenDate = headers.findIndex(h => h.includes('SR OPEN DATE'));
+      const idxCloseDate = headers.findIndex(h => h.includes('SR CLOSE DATE'));
+      const idxDept = headers.findIndex(h => h === 'DEPARTMENT');
+      const idxDistrict = headers.findIndex(h => h === 'DISTRICT');
+      const idxTech = headers.findIndex(h => h === 'TECHNICIAN');
+      const idxPerson = headers.findIndex(h => h === 'PERSON');
+      const idxZone = headers.findIndex(h => h === 'ZONE');
+      const idxDma = headers.findIndex(h => h === 'DMA');
+      const idxAddress = headers.findIndex(h => h === 'ADDRESS');
+      const idxDays = headers.findIndex(h => h === 'DAYS');
+      const idxMonth = headers.findIndex(h => h === 'MONTH');
+      const idxLeak = headers.findIndex(h => h.includes('TYPE OF LEAK'));
+      const idxGps = headers.findIndex(h => h.includes('GPS'));
+
+      RAW_DATA = [];
+
+      for (let i = headerIdx + 1; i < rows.length; i++) {
+        const row = rows[i];
+        if (!row || !row[idxSr]) continue;
+
+        const srNo = String(row[idxSr]).trim();
+        if (srNo === '' || srNo.toUpperCase().includes('TOTAL')) continue;
+
+        const openDate = row[idxOpenDate] ? parseExcelDate(row[idxOpenDate]) : '';
+        const closeDate = row[idxCloseDate] ? parseExcelDate(row[idxCloseDate]) : null;
+        
+        let days = null;
+        if (idxDays !== -1 && row[idxDays] !== null && row[idxDays] !== undefined) {
+          const numDays = parseFloat(row[idxDays]);
+          if (!isNaN(numDays) && numDays >= 0 && numDays < 365) {
+            days = numDays;
+          }
+        }
+        
+        let lat = null, lng = null;
+        if (idxGps !== -1 && row[idxGps]) {
+          const gpsStr = String(row[idxGps]).trim();
+          const parts = gpsStr.replace(/,/g, ' ').trim().split(/\s+/);
+          if (parts.length >= 2) {
+            let p1 = parseFloat(parts[0]);
+            let p2 = parseFloat(parts[1]);
+
+            if (p2 > 1000) p2 = p2 / 1000000;
+
+            if (!isNaN(p1) && !isNaN(p2) && p1 >= 4.8 && p1 <= 6.0 && p2 >= 100.0 && p2 <= 101.0) {
+              lat = p1;
+              lng = p2;
+            }
+          }
+        }
+
+        const address = (idxAddress !== -1 && row[idxAddress]) ? String(row[idxAddress]).trim() : '-';
+        const rawDma = (idxDma !== -1 && row[idxDma]) ? String(row[idxDma]).trim().toUpperCase() : 'NOT IN DMA';
+        const person = (idxPerson !== -1 && row[idxPerson]) ? String(row[idxPerson]).trim().toUpperCase() : '-';
+
+        RAW_DATA.push({
+          srNo,
+          openDate,
+          closeDate,
+          status: closeDate ? 'CLOSED' : 'OPEN',
+          days,
+          dept: row[idxDept] ? String(row[idxDept]).trim() : 'UNKNOWN',
+          district: row[idxDistrict] ? String(row[idxDistrict]).trim() : 'UNKNOWN',
+          tech: row[idxTech] ? String(row[idxTech]).trim().toUpperCase() : 'UNKNOWN',
+          person: (person === '' || person === 'NAN' || person === 'NULL') ? '-' : person,
+          zone: row[idxZone] ? String(row[idxZone]).trim() : 'UNKNOWN',
+          dma: rawDma === '' ? 'NOT IN DMA' : rawDma,
+          address,
+          month: row[idxMonth] ? String(row[idxMonth]).trim() : 'UNKNOWN',
+          leakType: row[idxLeak] ? String(row[idxLeak]).trim() : 'OTHER',
+          lat,
+          lng
+        });
+      }
+
+      setupMultiSelectFilters();
+      applyFilters();
+      const dropPanel = document.getElementById('upload-panel');
+      if (dropPanel) dropPanel.classList.add('hidden');
+    }
+
+    function parseExcelDate(val) {
+      if (!val) return '';
+      if (val instanceof Date) return val.toISOString().slice(0, 10);
+      if (typeof val === 'number') {
+        const d = new Date(Math.round((val - 25569) * 86400 * 1000));
+        return !isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : '';
+      }
+      return String(val).trim();
+    }
+
+    function setupMultiSelectFilters() {
+      const getUnique = (key) => Array.from(new Set(RAW_DATA.map(d => d[key]))).filter(Boolean);
+
+      FILTER_OPTIONS.zone = getUnique('zone').sort();
+      FILTER_OPTIONS.district = getUnique('district').sort();
+      FILTER_OPTIONS.dma = getUnique('dma').sort();
+      FILTER_OPTIONS.tech = getUnique('tech').sort();
+      FILTER_OPTIONS.dept = getUnique('dept').sort();
+      FILTER_OPTIONS.leakType = getUnique('leakType').sort();
+
+      const monthOrder = [
+        'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
+        'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'
+      ];
+
+      FILTER_OPTIONS.month = getUnique('month').sort((a, b) => {
+        const idxA = monthOrder.indexOf(String(a).toUpperCase());
+        const idxB = monthOrder.indexOf(String(b).toUpperCase());
+        if (idxA === -1) return 1;
+        if (idxB === -1) return -1;
+        return idxA - idxB;
+      });
+
+      Object.keys(FILTER_OPTIONS).forEach(field => {
+        FILTERS[field] = new Set(FILTER_OPTIONS[field]);
+        buildFilterDropdown(field);
+      });
+    }
+
+    function buildFilterDropdown(field) {
+      const wrapper = document.querySelector(`[data-filter="${field}"]`);
+      if (!wrapper) return;
+
+      const triggerBtn = wrapper.querySelector('.multi-btn');
+      const dropdown = wrapper.querySelector('.multi-dropdown');
+      const container = wrapper.querySelector('.options-container');
+      const btnAll = wrapper.querySelector('.btn-sel-all');
+      const btnClear = wrapper.querySelector('.btn-sel-clear');
+      const searchInput = wrapper.querySelector('.dma-search-input');
+
+      if (triggerBtn && dropdown) {
+        triggerBtn.onclick = (e) => {
+          e.stopPropagation();
+          const isOpen = dropdown.classList.contains('open');
+          document.querySelectorAll('.multi-dropdown').forEach(d => d.classList.remove('open'));
+          if (!isOpen) {
+            dropdown.classList.add('open');
+            if (searchInput) {
+              searchInput.value = '';
+              container.querySelectorAll('label').forEach(lbl => lbl.style.display = '');
+              setTimeout(() => searchInput.focus(), 50);
+            }
+          }
+        };
+      }
+
+      if (searchInput && container) {
+        searchInput.onclick = (e) => e.stopPropagation();
+        searchInput.oninput = (e) => {
+          const q = e.target.value.toLowerCase().trim();
+          container.querySelectorAll('label').forEach(lbl => {
+            const val = (lbl.getAttribute('data-val') || '').toLowerCase();
+            lbl.style.display = val.includes(q) ? '' : 'none';
+          });
+        };
+      }
+
+      if (btnAll) {
+        btnAll.onclick = (e) => {
+          e.stopPropagation();
+          FILTER_OPTIONS[field].forEach(v => FILTERS[field].add(v));
+          container.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = true);
+          updateMultiBtnLabel(field);
+          CURRENT_PAGE = 1;
+          applyFilters();
+        };
+      }
+
+      if (btnClear) {
+        btnClear.onclick = (e) => {
+          e.stopPropagation();
+          FILTERS[field].clear();
+          container.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+          updateMultiBtnLabel(field);
+          CURRENT_PAGE = 1;
+          applyFilters();
+        };
+      }
+
+      if (!container) return;
+      container.innerHTML = '';
+      FILTER_OPTIONS[field].forEach(optVal => {
+        const row = document.createElement('label');
+        row.className = 'flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-700/60 cursor-pointer text-xs font-medium text-slate-700 dark:text-slate-200';
+        row.setAttribute('data-val', optVal);
+
+        const isChecked = FILTERS[field].has(optVal);
+        row.innerHTML = `
+          <input type="checkbox" value="${optVal}" ${isChecked ? 'checked' : ''} class="rounded text-sky-600 focus:ring-sky-500 w-3.5 h-3.5 flex-shrink-0">
+          <span class="truncate" title="${optVal}">${optVal}</span>
+        `;
+
+        const cb = row.querySelector('input');
+        cb.onchange = () => {
+          if (cb.checked) FILTERS[field].add(optVal);
+          else FILTERS[field].delete(optVal);
+          updateMultiBtnLabel(field);
+          CURRENT_PAGE = 1;
+          applyFilters();
+        };
+
+        container.appendChild(row);
+      });
+
+      updateMultiBtnLabel(field);
+    }
+
+    function updateMultiBtnLabel(field) {
+      const wrapper = document.querySelector(`[data-filter="${field}"]`);
+      if (!wrapper) return;
+      const labelSpan = wrapper.querySelector('.btn-label');
+      if (!labelSpan) return;
+
+      const selectedCount = FILTERS[field].size;
+      const totalCount = FILTER_OPTIONS[field].length;
+      const t = I18N[CURRENT_LANG];
+      if (!t) return;
+
+      const titles = {
+        zone: t.lblZone,
+        district: t.lblDistrict,
+        dma: t.lblDma,
+        tech: t.lblTech,
+        dept: t.lblDept,
+        leakType: t.lblLeakType,
+        month: t.lblMonth
+      };
+
+      if (totalCount === 0 || selectedCount === totalCount) {
+        labelSpan.textContent = `All ${titles[field] || field}`;
+      } else if (selectedCount === 0) {
+        labelSpan.textContent = `None (${titles[field] || field})`;
+      } else if (selectedCount === 1) {
+        labelSpan.textContent = Array.from(FILTERS[field])[0];
+      } else {
+        labelSpan.textContent = `${selectedCount} ${t.itemsSelected}`;
+      }
+    }
+
+    function resetAllFilters() {
+      Object.keys(FILTER_OPTIONS).forEach(field => {
+        FILTERS[field] = new Set(FILTER_OPTIONS[field]);
+        const wrapper = document.querySelector(`[data-filter="${field}"]`);
+        if (wrapper) {
+          wrapper.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = true);
+          updateMultiBtnLabel(field);
+        }
+      });
+      CURRENT_PAGE = 1;
+      applyFilters();
+    }
+
+    function applyFilters() {
+      FILTERED_DATA = RAW_DATA.filter(d => {
+        if (!FILTERS.zone.has(d.zone)) return false;
+        if (!FILTERS.district.has(d.district)) return false;
+        if (!FILTERS.dma.has(d.dma)) return false;
+        if (!FILTERS.tech.has(d.tech)) return false;
+        if (!FILTERS.dept.has(d.dept)) return false;
+        if (!FILTERS.leakType.has(d.leakType)) return false;
+        if (!FILTERS.month.has(d.month)) return false;
+        return true;
+      });
+
+      const t = I18N[CURRENT_LANG];
+      const badge = document.getElementById('active-filter-badge');
+      if (badge && t) {
+        badge.textContent = t.filteredBadge
+          .replace('{filtered}', FILTERED_DATA.length.toLocaleString())
+          .replace('{total}', RAW_DATA.length.toLocaleString());
+      }
+
+      updateDashboard();
+    }
+
+    // ============================================
+    // DASHBOARD & KPIS
+    // ============================================
+    function updateDashboard() {
+      updateKPIs();
+      updateHallOfFame();
+      updateDmaHallOfFame();
+      updateCharts();
+      updateMap();
+      updateTable();
+    }
+
+    function updateKPIs() {
+      const total = FILTERED_DATA.length;
+      const closed = FILTERED_DATA.filter(d => d.status === 'CLOSED').length;
+      const open = total - closed;
+      const closedRate = total > 0 ? ((closed / total) * 100).toFixed(1) : 0;
+
+      const validClosedCases = FILTERED_DATA.filter(d => 
+        d.status === 'CLOSED' && 
+        typeof d.days === 'number' && 
+        !isNaN(d.days) && 
+        d.days >= 0 && 
+        d.days < 365
+      );
+
+      const totalDays = validClosedCases.reduce((sum, item) => sum + item.days, 0);
+      const avgDays = validClosedCases.length > 0 ? (totalDays / validClosedCases.length).toFixed(1) : '0.0';
+
+      const withGps = FILTERED_DATA.filter(d => d.lat !== null && d.lng !== null).length;
+      const gpsRate = total > 0 ? ((withGps / total) * 100).toFixed(1) : 0;
+
+      const elTotal = document.getElementById('kpi-total');
+      const elClosed = document.getElementById('kpi-closed');
+      const elClosedRate = document.getElementById('kpi-closed-rate');
+      const elOpen = document.getElementById('kpi-open');
+      const elAvgDays = document.getElementById('kpi-avg-days');
+      const elGps = document.getElementById('kpi-gps');
+      const elGpsRate = document.getElementById('kpi-gps-rate');
+
+      if (elTotal) elTotal.textContent = total.toLocaleString();
+      if (elClosed) elClosed.textContent = closed.toLocaleString();
+      if (elClosedRate) elClosedRate.textContent = `${closedRate}% resolved`;
+      if (elOpen) elOpen.textContent = open.toLocaleString();
+      if (elAvgDays) elAvgDays.textContent = avgDays;
+      if (elGps) elGps.textContent = withGps.toLocaleString();
+      if (elGpsRate) elGpsRate.textContent = `${gpsRate}% mapped`;
+    }
+
+    // ============================================
+    // HALL OF FAME: PODIUM + SLIDER
+    // ============================================
+    function setHofRole(role) {
+      CURRENT_HOF_ROLE = role;
+      const btnTech = document.getElementById('btn-tab-tech');
+      const btnPerson = document.getElementById('btn-tab-person');
+
+      if (role === 'tech') {
+        if (btnTech) btnTech.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-amber-500 text-white shadow-xs";
+        if (btnPerson) btnPerson.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-amber-600";
+      } else {
+        if (btnPerson) btnPerson.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-amber-500 text-white shadow-xs";
+        if (btnTech) btnTech.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-amber-600";
+      }
+
+      updateHofHeaderLabels();
+      updateHallOfFame();
+    }
+
+    function updateHofHeaderLabels() {
+      const t = I18N[CURRENT_LANG];
+      if (!t) return;
+      const hTitle = document.getElementById('hof-main-heading');
+      const hBadge = document.getElementById('hof-badge-label');
+      const hSub = document.getElementById('hof-main-sub');
+
+      if (CURRENT_HOF_ROLE === 'tech') {
+        if (hTitle) hTitle.textContent = t.hofTitleTech;
+        if (hBadge) hBadge.textContent = t.hofBadgeTech;
+        if (hSub) hSub.textContent = t.hofSubTech;
+      } else {
+        if (hTitle) hTitle.textContent = t.hofTitlePerson;
+        if (hBadge) hBadge.textContent = t.hofBadgePerson;
+        if (hSub) hSub.textContent = t.hofSubPerson;
+      }
+    }
+
+    function scrollHofSlider(direction) {
+      const track = document.getElementById('hof-slider-track');
+      if (!track) return;
+      const distance = 260;
+      if (direction === 'left') {
+        track.scrollBy({ left: -distance, behavior: 'smooth' });
+      } else {
+        track.scrollBy({ left: distance, behavior: 'smooth' });
+      }
+    }
+
+    function updateHallOfFame() {
+      const podiumContainer = document.getElementById('hof-podium-container');
+      const sliderTrack = document.getElementById('hof-slider-track');
+      if (!podiumContainer || !sliderTrack) return;
+
+      podiumContainer.innerHTML = '';
+      sliderTrack.innerHTML = '';
+
+      const t = I18N[CURRENT_LANG];
+      const targetField = CURRENT_HOF_ROLE === 'tech' ? 'tech' : 'person';
+
+      const agg = {};
+      FILTERED_DATA.forEach(d => {
+        const val = d[targetField];
+        if (!val || val === '-' || val === 'UNKNOWN') return;
+        if (!agg[val]) {
+          agg[val] = { name: val, total: 0, closed: 0, totalDays: 0, closedValid: 0 };
+        }
+        agg[val].total++;
+        if (d.status === 'CLOSED') {
+          agg[val].closed++;
+          if (typeof d.days === 'number' && !isNaN(d.days) && d.days >= 0 && d.days < 365) {
+            agg[val].totalDays += d.days;
+            agg[val].closedValid++;
+          }
+        }
+      });
+
+      const sortedList = Object.values(agg).sort((a, b) => b.total - a.total);
+      const allCountBadge = document.getElementById('hof-all-count-badge');
+      if (allCountBadge && t) {
+        const roleLabel = CURRENT_HOF_ROLE === 'tech' 
+          ? (CURRENT_LANG === 'bm' ? 'juruteknik' : 'technicians')
+          : (CURRENT_LANG === 'bm' ? 'personel' : 'personnel');
+        allCountBadge.textContent = `${sortedList.length} ${roleLabel}`;
+      }
+
+      const sliderSec = document.getElementById('hof-slider-section');
+      if (sortedList.length === 0) {
+        podiumContainer.innerHTML = `<div class="col-span-3 text-center py-4 text-xs text-slate-400 italic">${t.noMatching}</div>`;
+        if (sliderSec) sliderSec.classList.add('hidden');
+        return;
+      }
+      if (sliderSec) sliderSec.classList.remove('hidden');
+
+      const top3 = sortedList.slice(0, 3);
+      const rankConfig = [
+        {
+          rankLabel: t.hofRank1,
+          badgeColor: 'bg-amber-400 text-slate-900 border-amber-300',
+          cardBorder: 'border-amber-400 dark:border-amber-500/60 ring-2 ring-amber-400/40',
+          bgGradient: 'bg-gradient-to-br from-amber-50 via-white to-amber-50/30 dark:from-amber-950/30 dark:via-slate-900 dark:to-slate-900',
+          iconColor: 'text-amber-500',
+          textColor: 'text-amber-700 dark:text-amber-300',
+          trophyIcon: 'crown'
+        },
+        {
+          rankLabel: t.hofRank2,
+          badgeColor: 'bg-slate-300 text-slate-900 border-slate-200',
+          cardBorder: 'border-slate-300 dark:border-slate-600',
+          bgGradient: 'bg-gradient-to-br from-slate-50 via-white to-slate-50/30 dark:from-slate-800/40 dark:via-slate-900 dark:to-slate-900',
+          iconColor: 'text-slate-400',
+          textColor: 'text-slate-700 dark:text-slate-300',
+          trophyIcon: 'medal'
+        },
+        {
+          rankLabel: t.hofRank3,
+          badgeColor: 'bg-amber-700 text-white border-amber-600',
+          cardBorder: 'border-amber-600/50 dark:border-amber-800/60',
+          bgGradient: 'bg-gradient-to-br from-orange-50/40 via-white to-amber-50/20 dark:from-amber-950/20 dark:via-slate-900 dark:to-slate-900',
+          iconColor: 'text-amber-700 dark:text-amber-500',
+          textColor: 'text-amber-800 dark:text-amber-400',
+          trophyIcon: 'award'
+        }
+      ];
+
+      top3.forEach((item, idx) => {
+        const cfg = rankConfig[idx];
+        const avgDays = item.closedValid > 0 ? (item.totalDays / item.closedValid).toFixed(1) : '0.0';
+        const resolutionRate = item.total > 0 ? ((item.closed / item.total) * 100).toFixed(0) : 0;
+
+        const card = document.createElement('div');
+        card.className = `p-4 rounded-xl border ${cfg.cardBorder} ${cfg.bgGradient} shadow-sm relative overflow-hidden transition transform hover:-translate-y-0.5`;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full border ${cfg.badgeColor} tracking-wider shadow-2xs">
+              ${cfg.rankLabel}
+            </span>
+            <i data-lucide="${cfg.trophyIcon}" class="w-5 h-5 ${cfg.iconColor}"></i>
+          </div>
+
+          <div class="mt-2">
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-slate-100 tracking-tight truncate" title="${item.name}">
+              ${item.name}
+            </h3>
+            <div class="flex items-baseline gap-2 mt-1">
+              <span class="text-3xl font-extrabold font-mono ${cfg.textColor}">${item.total.toLocaleString()}</span>
+              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">${t.hofCases}</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-slate-200/60 dark:border-slate-800 text-[11px]">
+            <div>
+              <span class="text-slate-500 dark:text-slate-400">${t.hofAvgDays}:</span>
+              <span class="font-bold font-mono text-purple-700 dark:text-purple-300 ml-1">${avgDays} d</span>
+            </div>
+            <div class="text-right">
+              <span class="text-slate-500 dark:text-slate-400">${t.hofResolved}:</span>
+              <span class="font-bold font-mono text-emerald-600 dark:text-emerald-400 ml-1">${resolutionRate}%</span>
+            </div>
+          </div>
+        `;
+
+        podiumContainer.appendChild(card);
+      });
+
+      sortedList.forEach((item, idx) => {
+        const avgDays = item.closedValid > 0 ? (item.totalDays / item.closedValid).toFixed(1) : '0.0';
+        const resolutionRate = item.total > 0 ? ((item.closed / item.total) * 100).toFixed(0) : 0;
+        const rankNum = idx + 1;
+
+        const slideCard = document.createElement('div');
+        slideCard.className = `flex-shrink-0 w-64 p-3 rounded-xl border bg-white dark:bg-slate-800/90 shadow-2xs transition hover:shadow-md hover:border-amber-400 ${rankNum <= 3 ? 'border-amber-300 dark:border-amber-700/60 bg-amber-50/20' : 'border-slate-200 dark:border-slate-700'}`;
+
+        slideCard.innerHTML = `
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[10px] font-mono font-extrabold px-2 py-0.5 rounded-full ${rankNum === 1 ? 'bg-amber-400 text-slate-900' : (rankNum === 2 ? 'bg-slate-300 text-slate-900' : (rankNum === 3 ? 'bg-amber-700 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'))}">
+              #${rankNum}
+            </span>
+            <span class="text-[11px] font-mono font-extrabold text-amber-600 dark:text-amber-400">${item.total.toLocaleString()} ${t.hofCases}</span>
+          </div>
+
+          <h4 class="font-extrabold text-xs text-slate-900 dark:text-slate-100 truncate" title="${item.name}">${item.name}</h4>
+
+          <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 mt-2 pt-2 border-t border-slate-100 dark:border-slate-700">
+            <span>${t.hofResolved}: <b class="font-mono text-emerald-600 dark:text-emerald-400">${resolutionRate}%</b></span>
+            <span>${t.hofAvgDays}: <b class="font-mono text-purple-600 dark:text-purple-400">${avgDays}d</b></span>
+          </div>
+        `;
+
+        sliderTrack.appendChild(slideCard);
+      });
+
+      try { lucide.createIcons(); } catch(e){}
+    }
+
+    // ============================================
+    // TOP 3 & TOP 20 DMA
+    // ============================================
+    function scrollDmaSlider(direction) {
+      const track = document.getElementById('dma-slider-track');
+      if (!track) return;
+      const distance = 260;
+      if (direction === 'left') {
+        track.scrollBy({ left: -distance, behavior: 'smooth' });
+      } else {
+        track.scrollBy({ left: distance, behavior: 'smooth' });
+      }
+    }
+
+    function updateDmaHallOfFame() {
+      const container = document.getElementById('dma-podium-container');
+      const dmaSliderTrack = document.getElementById('dma-slider-track');
+      if (!container) return;
+      container.innerHTML = '';
+      if (dmaSliderTrack) dmaSliderTrack.innerHTML = '';
+
+      const t = I18N[CURRENT_LANG];
+      const chk = document.getElementById('chk-include-not-in-dma');
+      const includeNotInDma = chk ? chk.checked : false;
+
+      const dmaAgg = {};
+      FILTERED_DATA.forEach(d => {
+        let dmaName = d.dma || 'NOT IN DMA';
+        if (!includeNotInDma && dmaName.toUpperCase().includes('NOT IN DMA')) return;
+
+        if (!dmaAgg[dmaName]) {
+          dmaAgg[dmaName] = { name: dmaName, total: 0, closed: 0, districts: {}, types: {} };
+        }
+        dmaAgg[dmaName].total++;
+        if (d.status === 'CLOSED') dmaAgg[dmaName].closed++;
+
+        if (d.district && d.district !== 'UNKNOWN') {
+          dmaAgg[dmaName].districts[d.district] = (dmaAgg[dmaName].districts[d.district] || 0) + 1;
+        }
+        if (d.leakType) {
+          dmaAgg[dmaName].types[d.leakType] = (dmaAgg[dmaName].types[d.leakType] || 0) + 1;
+        }
+      });
+
+      const allSortedDmas = Object.values(dmaAgg).sort((a, b) => b.total - a.total);
+
+      const dmaSliderSec = document.getElementById('dma-slider-section');
+      if (allSortedDmas.length === 0) {
+        container.innerHTML = `<div class="col-span-3 text-center py-4 text-xs text-slate-400 italic">${t.noMatching}</div>`;
+        if (dmaSliderSec) dmaSliderSec.classList.add('hidden');
+        return;
+      }
+      if (dmaSliderSec) dmaSliderSec.classList.remove('hidden');
+
+      const top3 = allSortedDmas.slice(0, 3);
+      const dmaRankConfig = [
+        {
+          rankLabel: t.dmaRank1,
+          badgeColor: 'bg-rose-500 text-white border-rose-400',
+          cardBorder: 'border-rose-400 dark:border-rose-500/60 ring-2 ring-rose-400/30',
+          bgGradient: 'bg-gradient-to-br from-rose-50 via-white to-rose-50/30 dark:from-rose-950/30 dark:via-slate-900 dark:to-slate-900',
+          iconColor: 'text-rose-500',
+          textColor: 'text-rose-600 dark:text-rose-400',
+          icon: 'flame'
+        },
+        {
+          rankLabel: t.dmaRank2,
+          badgeColor: 'bg-amber-500 text-white border-amber-400',
+          cardBorder: 'border-amber-400 dark:border-amber-500/60',
+          bgGradient: 'bg-gradient-to-br from-amber-50 via-white to-amber-50/30 dark:from-amber-950/30 dark:via-slate-900 dark:to-slate-900',
+          iconColor: 'text-amber-500',
+          textColor: 'text-amber-600 dark:text-amber-400',
+          icon: 'alert-triangle'
+        },
+        {
+          rankLabel: t.dmaRank3,
+          badgeColor: 'bg-cyan-600 text-white border-cyan-500',
+          cardBorder: 'border-cyan-400 dark:border-cyan-600/60',
+          bgGradient: 'bg-gradient-to-br from-cyan-50 via-white to-cyan-50/30 dark:from-cyan-950/30 dark:via-slate-900 dark:to-slate-900',
+          iconColor: 'text-cyan-600',
+          textColor: 'text-cyan-600 dark:text-cyan-400',
+          icon: 'droplets'
+        }
+      ];
+
+      top3.forEach((dma, idx) => {
+        const cfg = dmaRankConfig[idx];
+        const resRate = dma.total > 0 ? ((dma.closed / dma.total) * 100).toFixed(0) : 0;
+        const topDistrict = Object.entries(dma.districts).sort((a,b) => b[1] - a[1])[0]?.[0] || '-';
+        const topType = Object.entries(dma.types).sort((a,b) => b[1] - a[1])[0]?.[0] || '-';
+
+        const card = document.createElement('div');
+        card.className = `p-4 rounded-xl border ${cfg.cardBorder} ${cfg.bgGradient} shadow-sm relative overflow-hidden transition transform hover:-translate-y-0.5`;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full border ${cfg.badgeColor} tracking-wider shadow-2xs">
+              ${cfg.rankLabel}
+            </span>
+            <i data-lucide="${cfg.icon}" class="w-5 h-5 ${cfg.iconColor}"></i>
+          </div>
+
+          <div class="mt-2">
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-slate-100 tracking-tight truncate" title="${dma.name}">
+              ${dma.name}
+            </h3>
+            <div class="flex items-baseline gap-2 mt-1">
+              <span class="text-3xl font-extrabold font-mono ${cfg.textColor}">${dma.total.toLocaleString()}</span>
+              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">${t.hofCases}</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-slate-200/60 dark:border-slate-800 text-[11px]">
+            <div>
+              <span class="text-slate-500 dark:text-slate-400">${t.dmaDistrict}:</span>
+              <span class="font-bold font-mono text-sky-700 dark:text-sky-300 ml-1">${topDistrict}</span>
+            </div>
+            <div class="text-right">
+              <span class="text-slate-500 dark:text-slate-400">${t.hofResolved}:</span>
+              <span class="font-bold font-mono text-emerald-600 dark:text-emerald-400 ml-1">${resRate}%</span>
+            </div>
+            <div class="col-span-2 truncate">
+              <span class="text-slate-500 dark:text-slate-400">${t.dmaMainType}:</span>
+              <span class="font-semibold text-slate-700 dark:text-slate-300 ml-1 text-[10px]">${topType}</span>
+            </div>
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+
+      if (dmaSliderTrack) {
+        const top20Dmas = allSortedDmas.slice(0, 20);
+        const countBadge = document.getElementById('dma-all-count-badge');
+        if (countBadge) countBadge.textContent = `Top ${top20Dmas.length} DMA`;
+
+        top20Dmas.forEach((dma, idx) => {
+          const resRate = dma.total > 0 ? ((dma.closed / dma.total) * 100).toFixed(0) : 0;
+          const topDistrict = Object.entries(dma.districts).sort((a,b) => b[1] - a[1])[0]?.[0] || '-';
+          const rankNum = idx + 1;
+
+          const slideCard = document.createElement('div');
+          slideCard.className = `flex-shrink-0 w-64 p-3 rounded-xl border bg-white dark:bg-slate-800/90 shadow-2xs transition hover:shadow-md hover:border-cyan-400 ${rankNum <= 3 ? 'border-cyan-300 dark:border-cyan-700/60 bg-cyan-50/20' : 'border-slate-200 dark:border-slate-700'}`;
+
+          slideCard.innerHTML = `
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[10px] font-mono font-extrabold px-2 py-0.5 rounded-full ${rankNum === 1 ? 'bg-rose-500 text-white' : (rankNum === 2 ? 'bg-amber-500 text-white' : (rankNum === 3 ? 'bg-cyan-600 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'))}">
+                #${rankNum}
+              </span>
+              <span class="text-[11px] font-mono font-extrabold text-cyan-600 dark:text-cyan-400">${dma.total.toLocaleString()} ${t.hofCases}</span>
+            </div>
+
+            <h4 class="font-extrabold text-xs text-slate-900 dark:text-slate-100 truncate" title="${dma.name}">${dma.name}</h4>
+
+            <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 mt-2 pt-2 border-t border-slate-100 dark:border-slate-700">
+              <span>${t.dmaDistrict}: <b class="text-slate-700 dark:text-slate-200">${topDistrict}</b></span>
+              <span>${t.hofResolved}: <b class="font-mono text-emerald-600 dark:text-emerald-400">${resRate}%</b></span>
+            </div>
+          `;
+
+          dmaSliderTrack.appendChild(slideCard);
+        });
+      }
+
+      try { lucide.createIcons(); } catch(e){}
+    }
+
+    // ============================================
+    // CHARTS & MAP
+    // ============================================
+    function updateCharts() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#94a3b8' : '#64748b';
+      const gridColor = isDark ? '#1e293b' : '#f0f9ff';
+
+      const monthMap = {};
+      const standardMonths = ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
+      
+      FILTERED_DATA.forEach(d => {
+        const m = d.month.toUpperCase();
+        if (!monthMap[m]) monthMap[m] = { open: 0, closed: 0 };
+        if (d.status === 'CLOSED') monthMap[m].closed++;
+        else monthMap[m].open++;
+      });
+
+      const monthLabels = Object.keys(monthMap).sort((a,b) => {
+        return standardMonths.indexOf(a) - standardMonths.indexOf(b);
+      });
+
+      const openData = monthLabels.map(m => monthMap[m].open);
+      const closedData = monthLabels.map(m => monthMap[m].closed);
+
+      if (chartMonthlyInstance) chartMonthlyInstance.destroy();
+      const elMonthly = document.getElementById('chart-monthly');
+      if (elMonthly) {
+        const ctxMonthly = elMonthly.getContext('2d');
+        chartMonthlyInstance = new Chart(ctxMonthly, {
+          type: 'bar',
+          data: {
+            labels: monthLabels,
+            datasets: [
+              { label: CURRENT_LANG === 'bm' ? 'Selesai' : 'Closed', data: closedData, backgroundColor: '#10b981', stack: 'stack1', borderRadius: 4 },
+              { label: CURRENT_LANG === 'bm' ? 'Buka' : 'Open', data: openData, backgroundColor: '#f59e0b', stack: 'stack1', borderRadius: 4 }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: textColor, font: { size: 10 } } } },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: textColor, font: { size: 9 } } },
+              y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 10 } } }
+            }
+          }
+        });
+      }
+
+      const typeMap = {};
+      FILTERED_DATA.forEach(d => {
+        typeMap[d.leakType] = (typeMap[d.leakType] || 0) + 1;
+      });
+
+      const sortedTypes = Object.entries(typeMap).sort((a, b) => b[1] - a[1]);
+      const topTypes = sortedTypes.slice(0, 5);
+      const otherCount = sortedTypes.slice(5).reduce((sum, item) => sum + item[1], 0);
+
+      const typeLabels = topTypes.map(t => t[0]);
+      const typeCounts = topTypes.map(t => t[1]);
+      if (otherCount > 0) {
+        typeLabels.push(CURRENT_LANG === 'bm' ? 'LAIN-LAIN' : 'OTHERS');
+        typeCounts.push(otherCount);
+      }
+
+      if (chartTypesInstance) chartTypesInstance.destroy();
+      const elTypes = document.getElementById('chart-leak-types');
+      if (elTypes) {
+        const ctxTypes = elTypes.getContext('2d');
+        chartTypesInstance = new Chart(ctxTypes, {
+          type: 'doughnut',
+          data: {
+            labels: typeLabels,
+            datasets: [{
+              data: typeCounts,
+              backgroundColor: ['#0284c7', '#06b6d4', '#8b5cf6', '#ec4899', '#f97316', '#64748b']
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'bottom', labels: { color: textColor, font: { size: 9 }, boxWidth: 10 } }
+            }
+          }
+        });
+      }
+
+      const techMap = {};
+      FILTERED_DATA.forEach(d => {
+        techMap[d.tech] = (techMap[d.tech] || 0) + 1;
+      });
+
+      const sortedTech = Object.entries(techMap).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      const techLabels = sortedTech.map(t => t[0]);
+      const techCounts = sortedTech.map(t => t[1]);
+
+      if (chartTechInstance) chartTechInstance.destroy();
+      const elTech = document.getElementById('chart-technician');
+      if (elTech) {
+        const ctxTech = elTech.getContext('2d');
+        chartTechInstance = new Chart(ctxTech, {
+          type: 'bar',
+          data: {
+            labels: techLabels,
+            datasets: [{
+              label: CURRENT_LANG === 'bm' ? 'Jumlah Kes' : 'Total Cases',
+              data: techCounts,
+              backgroundColor: '#0ea5e9',
+              borderRadius: 4
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 9 } } },
+              y: { grid: { display: false }, ticks: { color: textColor, font: { size: 9 } } }
+            }
+          }
+        });
+      }
+    }
+
+    function updateMap() {
+      if (!mapInstance) return;
+      const gpsPoints = FILTERED_DATA.filter(d => d.lat !== null && d.lng !== null);
+      const t = I18N[CURRENT_LANG];
+      const badge = document.getElementById('map-status-badge');
+      if (badge && t) {
+        badge.textContent = t.plotting.replace('{n}', gpsPoints.length.toLocaleString());
+      }
+
+      if (markerClusterGroup) markerClusterGroup.clearLayers();
+      if (heatLayerGroup) {
+        mapInstance.removeLayer(heatLayerGroup);
+        heatLayerGroup = null;
+      }
+
+      if (CURRENT_MAP_MODE === 'heat') {
+        if (markerClusterGroup) mapInstance.removeLayer(markerClusterGroup);
+        if (typeof L.heatLayer === 'function') {
+          const heatData = gpsPoints.map(d => [d.lat, d.lng, d.status === 'CLOSED' ? 0.7 : 1.0]);
+          heatLayerGroup = L.heatLayer(heatData, {
+            radius: 22,
+            blur: 16,
+            maxZoom: 16,
+            gradient: { 0.2: '#06b6d4', 0.4: '#10b981', 0.6: '#fbbf24', 0.8: '#f97316', 1.0: '#ef4444' }
+          }).addTo(mapInstance);
+        }
+      } else {
+        if (markerClusterGroup && !mapInstance.hasLayer(markerClusterGroup)) {
+          mapInstance.addLayer(markerClusterGroup);
+        }
+
+        gpsPoints.forEach(d => {
+          const marker = L.circleMarker([d.lat, d.lng], {
+            radius: 5.5,
+            color: d.status === 'CLOSED' ? '#10b981' : '#f59e0b',
+            fillColor: d.status === 'CLOSED' ? '#34d399' : '#fbbf24',
+            fillOpacity: 0.85,
+            weight: 1.5
+          });
+
+          marker.bindPopup(`
+            <div class="text-xs font-sans min-w-[200px]">
+              <div class="font-bold text-sky-800 text-sm mb-1">${d.srNo}</div>
+              <div class="text-slate-700 dark:text-slate-300 font-semibold mb-1 pb-1 border-b border-slate-100 dark:border-slate-700">
+                <span class="text-[10px] uppercase text-slate-400 block">${t.popupAddress}</span>
+                ${d.address || '-'}
+              </div>
+              <div class="text-slate-600 dark:text-slate-400"><strong>Type:</strong> ${d.leakType}</div>
+              <div class="text-slate-600 dark:text-slate-400"><strong>DMA:</strong> ${d.dma} (${d.district})</div>
+              <div class="text-slate-600 dark:text-slate-400"><strong>Tech:</strong> ${d.tech}</div>
+              <div class="text-slate-600 dark:text-slate-400"><strong>${t.popupFinder}</strong> ${d.person || '-'}</div>
+              <div class="mt-1 font-bold ${d.status === 'CLOSED' ? 'text-emerald-600' : 'text-amber-600'}">
+                Status: ${d.status} (${d.days ?? 0} days)
+              </div>
+            </div>
+          `);
+          if (markerClusterGroup) markerClusterGroup.addLayer(marker);
+        });
+      }
+
+      if (gpsPoints.length > 0) {
+        const group = L.featureGroup(gpsPoints.map(d => L.marker([d.lat, d.lng])));
+        const bounds = group.getBounds();
+        if (bounds.isValid()) {
+          mapInstance.fitBounds(bounds, { maxZoom: 14, padding: [30, 30] });
+        }
+      } else {
+        mapInstance.setView([5.36, 100.45], 11);
+      }
+    }
+
+    // ============================================
+    // PAGINATION LOGIC
+    // ============================================
+    function changePageSize(val) {
+      PAGE_SIZE = val === 'all' ? 'all' : parseInt(val, 10);
+      CURRENT_PAGE = 1;
+      updateTable();
+    }
+
+    function goToPage(page) {
+      CURRENT_PAGE = page;
+      updateTable();
+    }
+
+    function prevPage() {
+      if (CURRENT_PAGE > 1) {
+        CURRENT_PAGE--;
+        updateTable();
+      }
+    }
+
+    function nextPage() {
+      const totalPages = PAGE_SIZE === 'all' ? 1 : Math.ceil(FILTERED_DATA.length / PAGE_SIZE);
+      if (CURRENT_PAGE < totalPages) {
+        CURRENT_PAGE++;
+        updateTable();
+      }
+    }
+
+    function goToLastPage() {
+      const totalPages = PAGE_SIZE === 'all' ? 1 : Math.ceil(FILTERED_DATA.length / PAGE_SIZE);
+      CURRENT_PAGE = totalPages;
+      updateTable();
+    }
+
+    function updateTable() {
+      const tbody = document.getElementById('table-body');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+      const t = I18N[CURRENT_LANG];
+      const total = FILTERED_DATA.length;
+
+      const rowCountEl = document.getElementById('table-row-count');
+      const pageInfoEl = document.getElementById('pagination-info');
+      const currPageEl = document.getElementById('pagination-current-page');
+      const btnFirst = document.getElementById('btn-page-first');
+      const btnPrev = document.getElementById('btn-page-prev');
+      const btnNext = document.getElementById('btn-page-next');
+      const btnLast = document.getElementById('btn-page-last');
+
+      if (total === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400 font-sans">${t.noMatching}</td></tr>`;
+        if (rowCountEl) rowCountEl.textContent = '0 rows';
+        if (pageInfoEl) pageInfoEl.textContent = 'Page 0 of 0 (0 items)';
+        if (currPageEl) currPageEl.textContent = '0';
+        if (btnFirst) btnFirst.disabled = true;
+        if (btnPrev) btnPrev.disabled = true;
+        if (btnNext) btnNext.disabled = true;
+        if (btnLast) btnLast.disabled = true;
+        return;
+      }
+
+      const totalPages = PAGE_SIZE === 'all' ? 1 : Math.ceil(total / PAGE_SIZE);
+      if (CURRENT_PAGE > totalPages) CURRENT_PAGE = totalPages;
+      if (CURRENT_PAGE < 1) CURRENT_PAGE = 1;
+
+      let startIdx = 0;
+      let endIdx = total;
+      if (PAGE_SIZE !== 'all') {
+        startIdx = (CURRENT_PAGE - 1) * PAGE_SIZE;
+        endIdx = Math.min(startIdx + PAGE_SIZE, total);
+      }
+
+      const displayRows = FILTERED_DATA.slice(startIdx, endIdx);
+
+      if (rowCountEl && t) {
+        rowCountEl.textContent = t.showingRows
+          .replace('{start}', (startIdx + 1).toLocaleString())
+          .replace('{end}', endIdx.toLocaleString())
+          .replace('{total}', total.toLocaleString());
+      }
+
+      if (pageInfoEl && t) {
+        pageInfoEl.textContent = t.pageInfo
+          .replace('{page}', CURRENT_PAGE)
+          .replace('{pages}', totalPages)
+          .replace('{total}', total.toLocaleString());
+      }
+
+      if (currPageEl) currPageEl.textContent = CURRENT_PAGE;
+      if (btnFirst) btnFirst.disabled = CURRENT_PAGE === 1;
+      if (btnPrev) btnPrev.disabled = CURRENT_PAGE === 1;
+      if (btnNext) btnNext.disabled = CURRENT_PAGE === totalPages || totalPages === 0;
+      if (btnLast) btnLast.disabled = CURRENT_PAGE === totalPages || totalPages === 0;
+
+      displayRows.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-sky-50/50 dark:hover:bg-slate-800/50 transition';
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 font-bold text-sky-700 dark:text-sky-400">${row.srNo}</td>
+          <td class="py-2.5 px-3 whitespace-nowrap">${row.openDate}</td>
+          <td class="py-2.5 px-3 font-semibold">${row.zone}</td>
+          <td class="py-2.5 px-3">${row.district}</td>
+          <td class="py-2.5 px-3 font-mono">${row.dma}</td>
+          <td class="py-2.5 px-3 font-medium text-slate-800 dark:text-slate-200">${row.tech}</td>
+          <td class="py-2.5 px-3 font-mono text-xs text-amber-700 dark:text-amber-400 font-semibold">${row.person || '-'}</td>
+          <td class="py-2.5 px-3 font-sans text-xs">${row.leakType}</td>
+          <td class="py-2.5 px-3 text-right font-bold">${row.days ?? '-'}</td>
+          <td class="py-2.5 px-3 text-center">
+            <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold ${row.status === 'CLOSED' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'}">
+              ${row.status}
+            </span>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function triggerExecutiveReportPrint() {
+      if (FILTERED_DATA.length === 0) {
+        alert(CURRENT_LANG === 'bm' ? 'Tiada data untuk dicetak!' : 'No data available to print!');
+        return;
+      }
+
+      const total = FILTERED_DATA.length;
+      const closed = FILTERED_DATA.filter(d => d.status === 'CLOSED').length;
+      const open = total - closed;
+      const closedPct = total > 0 ? ((closed / total) * 100).toFixed(1) : '0.0';
+
+      const validDays = FILTERED_DATA.filter(d => d.status === 'CLOSED' && typeof d.days === 'number' && d.days >= 0 && d.days < 365);
+      const avgDays = validDays.length > 0 ? (validDays.reduce((a,b) => a + b.days, 0) / validDays.length).toFixed(1) : '0.0';
+
+      const activeDmas = Array.from(FILTERS.dma);
+      let dmaLabel = 'Semua DMA';
+      if (activeDmas.length === 1) {
+        dmaLabel = activeDmas[0];
+      } else if (activeDmas.length < FILTER_OPTIONS.dma.length) {
+        dmaLabel = `${activeDmas.length} DMA Dipilih (${activeDmas.slice(0, 3).join(', ')}...)`;
+      }
+
+      const typeCounts = {};
+      FILTERED_DATA.forEach(d => typeCounts[d.leakType] = (typeCounts[d.leakType] || 0) + 1);
+      const topType = Object.entries(typeCounts).sort((a,b) => b[1] - a[1])[0]?.[0] || '-';
+
+      const techCounts = {};
+      FILTERED_DATA.forEach(d => { if (d.tech && d.tech !== 'UNKNOWN') techCounts[d.tech] = (techCounts[d.tech] || 0) + 1; });
+      const topTech = Object.entries(techCounts).sort((a,b) => b[1] - a[1])[0]?.[0] || '-';
+
+      const zones = Array.from(new Set(FILTERED_DATA.map(d => d.zone))).filter(Boolean).join(', ');
+
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      document.getElementById('rpt-print-date').textContent = `${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      document.getElementById('rpt-filter-status').textContent = `${total.toLocaleString()} Kes Ditapis`;
+      document.getElementById('rpt-total-cases').textContent = total.toLocaleString();
+      document.getElementById('rpt-closed-cases').textContent = closed.toLocaleString();
+      document.getElementById('rpt-closed-pct').textContent = `${closedPct}% Selesai`;
+      document.getElementById('rpt-open-cases').textContent = open.toLocaleString();
+      document.getElementById('rpt-avg-days').textContent = `${avgDays} hari`;
+
+      document.getElementById('rpt-dma-name').textContent = dmaLabel;
+      document.getElementById('rpt-zones').textContent = zones || '-';
+      document.getElementById('rpt-main-type').textContent = topType;
+      document.getElementById('rpt-top-tech').textContent = topTech;
+
+      const tb = document.getElementById('rpt-table-body');
+      if (tb) {
+        tb.innerHTML = '';
+        FILTERED_DATA.slice(0, 25).forEach(r => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td class="p-1 border border-slate-300 font-bold">${r.srNo}</td>
+            <td class="p-1 border border-slate-300">${r.openDate}</td>
+            <td class="p-1 border border-slate-300">${r.district}</td>
+            <td class="p-1 border border-slate-300">${r.dma}</td>
+            <td class="p-1 border border-slate-300 truncate max-w-[180px]">${r.address}</td>
+            <td class="p-1 border border-slate-300">${r.tech}</td>
+            <td class="p-1 border border-slate-300 font-mono">${r.person || '-'}</td>
+            <td class="p-1 border border-slate-300">${r.leakType}</td>
+            <td class="p-1 border border-slate-300 text-center font-bold ${r.status === 'CLOSED' ? 'text-emerald-700' : 'text-amber-700'}">${r.status}</td>
+          `;
+          tb.appendChild(tr);
+        });
+      }
+
+      window.print();
+    }
+
+    function exportFilteredExcel() {
+      if (FILTERED_DATA.length === 0) {
+        alert(CURRENT_LANG === 'bm' ? 'Tiada data untuk dieksport.' : 'No data to export.');
+        return;
+      }
+
+      const exportRows = FILTERED_DATA.map(d => ({
+        "SR NO": d.srNo,
+        "DATE OPEN": d.openDate,
+        "DATE CLOSE": d.closeDate || '',
+        "STATUS": d.status,
+        "ZONE": d.zone,
+        "DISTRICT": d.district,
+        "DMA": d.dma,
+        "ADDRESS": d.address || '',
+        "DEPARTMENT": d.dept,
+        "TECHNICIAN": d.tech,
+        "PERSON (FINDER)": d.person || '',
+        "TYPE OF LEAK": d.leakType,
+        "DAYS": d.days ?? '',
+        "LATITUDE": d.lat ?? '',
+        "LONGITUDE": d.lng ?? ''
+      }));
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(exportRows);
+      XLSX.utils.book_append_sheet(wb, ws, "Leak_Ops_Filtered");
+      XLSX.writeFile(wb, `PBAPP_NRW_Leak_Filtered_${new Date().toISOString().slice(0,10)}.xlsx`);
+    }
+  </script>
+</body>
+</html>

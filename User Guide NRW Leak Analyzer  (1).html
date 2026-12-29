@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panduan Santai — NRW Leak Operations Dashboard 💧</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50:'#f0f9ff',100:'#e0f2fe',200:'#bae6fd',300:'#7dd3fc',
+              400:'#38bdf8',500:'#0ea5e9',600:'#0284c7',700:'#0369a1',
+              800:'#075985',900:'#0c4a6e',950:'#082f49'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter','system-ui','-apple-system','Segoe UI','Roboto','sans-serif'],
+            mono: ['JetBrains Mono','ui-monospace','monospace']
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    @media print {
+      header, .no-print { display: none !important; }
+      body { background: white !important; color: black !important; font-size: 10.5pt; }
+      .page-break { page-break-before: always; }
+      .shadow-sm, .shadow-md, .shadow-xl { box-shadow: none !important; }
+      .border { border-color: #cbd5e1 !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased min-h-screen font-sans transition-colors duration-200">
+
+  <!-- TOP HEADER -->
+  <header class="bg-gradient-to-r from-sky-700 via-sky-600 to-cyan-600 dark:from-sky-900 dark:via-sky-800 dark:to-cyan-900 text-white sticky top-0 z-50 shadow-md">
+    <div class="max-w-5xl mx-auto px-6 py-3.5 flex items-center justify-between gap-4 flex-wrap">
+      <div class="flex items-center gap-3">
+        <div class="bg-white p-2 rounded-xl shadow flex items-center justify-center">
+          <svg class="h-8 w-auto" viewBox="0 0 100 100" fill="none">
+            <circle cx="50" cy="50" r="42" fill="#0284c7" stroke="#0c4a6e" stroke-width="4"/>
+            <path d="M50 22 L62 44 L50 50 L38 44 Z" fill="#f0f9ff"/>
+            <path d="M28 68 Q50 82 72 68" stroke="#f0f9ff" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <circle cx="50" cy="62" r="10" fill="#7dd3fc"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold text-base sm:text-lg tracking-tight leading-tight flex items-center gap-1.5">
+              <span data-i18n="headTitle">PANDUAN SANTAI DASHBOARD</span> 🚀
+            </h1>
+            <span class="bg-amber-400 text-slate-900 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase">PBAPP NRW SP</span>
+          </div>
+          <p class="text-xs text-sky-100" data-i18n="headSub">Cara mudah guna Leak Ops Analyzer — Happy & Steady! 💧✨</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 no-print">
+        <!-- Dual Language Switcher -->
+        <div class="inline-flex rounded-lg bg-white/20 p-0.5 border border-white/30 text-xs font-bold">
+          <button id="lang-bm" class="px-2.5 py-1 rounded-md bg-white text-sky-900 shadow-sm transition">BM 🇲🇾</button>
+          <button id="lang-en" class="px-2.5 py-1 rounded-md text-white hover:bg-white/10 transition">EN 🇬🇧</button>
+        </div>
+
+        <!-- Dark Mode Toggle -->
+        <button id="btn-toggle-dark" class="w-9 h-9 rounded-lg bg-white/20 hover:bg-white/30 flex items-center justify-center border border-white/30 transition text-white" title="Tukar Mode Gelap/Cerah">
+          <i data-lucide="moon" class="w-4 h-4" id="dark-icon"></i>
+        </button>
+
+        <!-- Print PDF Button -->
+        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-white text-xs font-semibold border border-white/30 transition shadow-sm">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span data-i18n="btnPrint">Print PDF</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN DOCUMENT CONTAINER -->
+  <main class="max-w-5xl mx-auto px-6 py-8 space-y-8">
+
+    <!-- WELCOME CARD -->
+    <div class="bg-gradient-to-r from-sky-100 via-cyan-50 to-emerald-50 dark:from-slate-900 dark:via-sky-950 dark:to-slate-900 border border-sky-200 dark:border-sky-800 rounded-3xl p-6 shadow-sm flex items-start gap-4">
+      <div class="text-3xl p-2 bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-sky-100 dark:border-slate-700">
+        😎
+      </div>
+      <div class="space-y-1.5">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h2 class="text-base font-extrabold text-sky-950 dark:text-sky-200" data-i18n="welcomeTitle">Hai Team NRW Seberang Perai! 👋</h2>
+          <span class="bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[10px] px-2.5 py-0.5 rounded-full font-mono font-bold">100% Offline & Laju Zap-Zap! ⚡</span>
+        </div>
+        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed" data-i18n="welcomeDesc">
+          Selamat datang ke manual santai! Dashboard ni kita reka khas bagi kerja harian hampa lagi senang, kemas, dan syok nak monitor kes bocor. Tak payah pening kepala install apa-apa software, buka ja terus jalan! Jom tengok cara guna kat bawah ni step-by-step. ☕✨
+        </p>
+      </div>
+    </div>
+
+    <!-- SEKSYEN 1: CARA MULA -->
+    <section class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+      <div class="flex items-center gap-2.5 border-b border-slate-100 dark:border-slate-800 pb-3">
+        <span class="text-xl">🏁</span>
+        <h3 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-slate-100" data-i18n="sec1Title">1. Cara Nak Buka Dashboard (Senang Gila!)</h3>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <div class="p-4 bg-sky-50/60 dark:bg-slate-800/60 border border-sky-100 dark:border-slate-700 rounded-2xl space-y-1.5">
+          <div class="text-lg">📁</div>
+          <strong class="text-sky-900 dark:text-sky-300 block" data-i18n="sec1Step1Title">Langkah 1: Simpan Fail</strong>
+          <p class="text-slate-600 dark:text-slate-400" data-i18n="sec1Step1Desc">Simpan fail <code>NRW_Leak_Analyzer_V2.html</code> dalam komputer atau laptop hampa.</p>
+        </div>
+        <div class="p-4 bg-sky-50/60 dark:bg-slate-800/60 border border-sky-100 dark:border-slate-700 rounded-2xl space-y-1.5">
+          <div class="text-lg">🖱️</div>
+          <strong class="text-sky-900 dark:text-sky-300 block" data-i18n="sec1Step2Title">Langkah 2: Double-Click Ja</strong>
+          <p class="text-slate-600 dark:text-slate-400" data-i18n="sec1Step2Desc">Double-click fail tu. Dia akan terus buka guna Chrome, Edge, atau Firefox. Tak perlu internet untuk fungsi data!</p>
+        </div>
+        <div class="p-4 bg-sky-50/60 dark:bg-slate-800/60 border border-sky-100 dark:border-slate-700 rounded-2xl space-y-1.5">
+          <div class="text-lg">🌐</div>
+          <strong class="text-sky-900 dark:text-sky-300 block" data-i18n="sec1Step3Title">Langkah 3: Internet untuk Peta</strong>
+          <p class="text-slate-600 dark:text-slate-400" data-i18n="sec1Step3Desc">Cuma pastikan ada line internet masa mula-mula buka supaya peta CartoDB boleh loading cun-cun.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEKSYEN 2: UPLOAD EXCEL -->
+    <section class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+      <div class="flex items-center gap-2.5 border-b border-slate-100 dark:border-slate-800 pb-3">
+        <span class="text-xl">📂</span>
+        <h3 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-slate-100" data-i18n="sec2Title">2. Campak Masuk Fail Excel (Tarik & Lepas)</h3>
+      </div>
+      <div class="space-y-3 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+        <p data-i18n="sec2Desc">Dah buka dashboard? Ambil fail Excel rekod kebocoran hampa (contoh: <code>LEAK RECORD 2026.xlsx</code>) dan masukkan guna salah satu cara ni:</p>
+        
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+          <div class="p-4 bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/50 rounded-2xl">
+            <strong class="text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5 mb-1 text-xs">
+              <span>🎯</span> <span data-i18n="sec2Opt1Title">Cara Paling Sempoi (Drag & Drop)</span>
+            </strong>
+            <p data-i18n="sec2Opt1Desc">Heret fail Excel dari folder terus campak dalam kotak putus-putus biru tu. Pap! Terus semua carta menyala! 💡</p>
+          </div>
+          <div class="p-4 bg-sky-50/60 dark:bg-sky-950/20 border border-sky-200 dark:border-sky-800/50 rounded-2xl">
+            <strong class="text-sky-800 dark:text-sky-300 flex items-center gap-1.5 mb-1 text-xs">
+              <span>👆</span> <span data-i18n="sec2Opt2Title">Cara Klik Biasa</span>
+            </strong>
+            <p data-i18n="sec2Opt2Desc">Klik ja kotak tu atau tekan butang <strong>Upload .xlsx</strong> kat header atas kalau hampa jenis suka browse file manual.</p>
+          </div>
+        </div>
+
+        <div class="p-3.5 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-2xl text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
+          <span class="text-base">💡</span>
+          <div>
+            <strong data-i18n="sec2NoteTitle">Paling Best:</strong>
+            <span data-i18n="sec2NoteDesc">Sistem ni dah cerdik! Dia automatik pilih sheet rasmi <code>Leak Record 2026</code>. Sheet copy macam <code>(2)</code> dia terus skip so data takkan ada yang tertinggal atau cacat! 🎉</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEKSYEN 3: PENAPIS MULTI-SELECT & DMA -->
+    <section class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+      <div class="flex items-center gap-2.5 border-b border-slate-100 dark:border-slate-800 pb-3">
+        <span class="text-xl">🎛️</span>
+        <h3 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-slate-100" data-i18n="sec3Title">3. Main Filter & Slicers (Multi-Select + Search DMA)</h3>
+      </div>
+      <div class="space-y-3 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+        <p data-i18n="sec3Desc">Nak tengok kawasan tertentu ja? Hampa boleh tick banyak-banyak serentak ikut suka hati:</p>
+        
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 pt-1">
+          <div class="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl">
+            <span class="font-bold text-sky-800 dark:text-sky-300 block">📍 Zone</span>
+            <span class="text-[11px] text-slate-500">SPU, SPT, SPS</span>
+          </div>
+          <div class="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl">
+            <span class="font-bold text-sky-800 dark:text-sky-300 block">🏢 District</span>
+            <span class="text-[11px] text-slate-500">SPTA, SPTB, SPUA dll</span>
+          </div>
+          <div class="p-3 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-xl">
+            <span class="font-bold text-emerald-800 dark:text-emerald-300 block">🔍 DMA (Ada Search!)</span>
+            <span class="text-[11px] text-emerald-600 dark:text-emerald-400">Taip nama taman, terus naik!</span>
+          </div>
+          <div class="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl">
+            <span class="font-bold text-sky-800 dark:text-sky-300 block">👷 Technician</span>
+            <span class="text-[11px] text-slate-500">Rahimi, Aliff, Amin dll</span>
+          </div>
+          <div class="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl">
+            <span class="font-bold text-sky-800 dark:text-sky-300 block">📑 Department</span>
+            <span class="text-[11px] text-slate-500">NRW, DIST., COO</span>
+          </div>
+          <div class="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl">
+            <span class="font-bold text-sky-800 dark:text-sky-300 block">🔧 Type of Leak</span>
+            <span class="text-[11px] text-slate-500">Pipe Leak, Stop Cock dll</span>
+          </div>
+          <div class="p-3 bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800 rounded-xl col-span-2 sm:col-span-1 md:col-span-2">
+            <span class="font-bold text-purple-800 dark:text-purple-300 block">📅 Month (Susun Cantik)</span>
+            <span class="text-[11px] text-purple-600 dark:text-purple-400">Jan sampai Dec ikut turutan kalendar! 🗓️</span>
+          </div>
+        </div>
+
+        <div class="p-3 bg-slate-100 dark:bg-slate-800 rounded-2xl flex items-center justify-between text-xs font-medium flex-wrap gap-2">
+          <span class="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
+            <span>✨</span> <span data-i18n="sec3Tip">Nak pilih semua? Tekan <strong>All</strong>. Nak kosongkan? Tekan <strong>Clear</strong>. Kalau serabut, tekan butang merah <strong>Reset</strong> kat atas!</span>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEKSYEN 4: HALL OF FAME -->
+    <section class="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent dark:from-amber-950/30 dark:via-slate-900 dark:to-slate-900 rounded-3xl border border-amber-300/60 dark:border-amber-700/50 p-6 shadow-sm space-y-4">
+      <div class="flex items-center gap-2.5 border-b border-amber-200 dark:border-slate-800 pb-3">
+        <span class="text-xl">🏆</span>
+        <h3 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-slate-100" data-i18n="sec4Title">4. Hall of Fame (Podium Top 3 Juruteknik)</h3>
+      </div>
+      <div class="space-y-3 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+        <p data-i18n="sec4Desc">Ni bahagian paling syok! Siapa paling rajin report & settlekan kes kebocoran, nama dia akan naik atas podium emas, perak & gangsa secara automatik mengikut filter semasa! 👏🔥</p>
+        
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center pt-1">
+          <div class="p-3.5 bg-amber-100/70 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 rounded-2xl space-y-1">
+            <span class="text-2xl">🥇</span>
+            <strong class="text-amber-900 dark:text-amber-200 block font-extrabold text-xs" data-i18n="sec4Gold">JUARA (Gold)</strong>
+            <p class="text-[11px] text-slate-600 dark:text-slate-400" data-i18n="sec4GoldDesc">Kes paling padu banyak! Hero paip pecah! 👑</p>
+          </div>
+          <div class="p-3.5 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-2xl space-y-1">
+            <span class="text-2xl">🥈</span>
+            <strong class="text-slate-800 dark:text-slate-200 block font-extrabold text-xs" data-i18n="sec4Silver">NAIB JUARA (Silver)</strong>
+            <p class="text-[11px] text-slate-600 dark:text-slate-400" data-i18n="sec4SilverDesc">Tempat ke-2 terbanyak! Steady bossku! 🥈</p>
+          </div>
+          <div class="p-3.5 bg-orange-100/70 dark:bg-orange-950/50 border border-orange-300 dark:border-orange-700 rounded-2xl space-y-1">
+            <span class="text-2xl">🥉</span>
+            <strong class="text-amber-900 dark:text-amber-300 block font-extrabold text-xs" data-i18n="sec4Bronze">TEMPAT KE-3 (Bronze)</strong>
+            <p class="text-[11px] text-slate-600 dark:text-slate-400" data-i18n="sec4BronzeDesc">Tempat ke-3! Tak kurang hebatnya! 🥉</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEKSYEN 5: PETA INTERAKTIF -->
+    <section class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+      <div class="flex items-center gap-2.5 border-b border-slate-100 dark:border-slate-800 pb-3">
+        <span class="text-xl">🗺️</span>
+        <h3 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-slate-100" data-i18n="sec5Title">5. Peta GPS Seberang Perai (Klik Boleh Tengok Info!)</h3>
+      </div>
+      <div class="space-y-3 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+        <p data-i18n="sec5Desc">Setiap aduan yang ada koordinat GPS akan automatik di-plot atas peta. Tak payah cari jalan susah-susah:</p>
+        
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div class="p-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-2xl space-y-2">
+            <div class="flex items-center gap-2">
+              <span class="w-3.5 h-3.5 rounded-full bg-emerald-500 inline-block shadow-sm"></span>
+              <strong class="text-slate-800 dark:text-slate-200" data-i18n="sec5Green">Titik Hijau:</strong> <span data-i18n="sec5GreenDesc">Kes dah selesai dibaiki (CLOSED) ✅</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3.5 h-3.5 rounded-full bg-amber-500 inline-block shadow-sm"></span>
+              <strong class="text-slate-800 dark:text-slate-200" data-i18n="sec5Orange">Titik Kuning:</strong> <span data-i18n="sec5OrangeDesc">Kes masih aktif / tengah jalan (OPEN) ⏳</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-4 h-4 rounded-full bg-sky-500 text-white font-bold text-[9px] flex items-center justify-center">15</span>
+              <strong class="text-slate-800 dark:text-slate-200" data-i18n="sec5Cluster">Cluster:</strong> <span data-i18n="sec5ClusterDesc">Titik dekat-dekat dikumpul sekali. Klik ja dia zoom dekat!</span>
+            </div>
+          </div>
+          <div class="p-3.5 bg-sky-50/60 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 rounded-2xl">
+            <strong class="text-sky-900 dark:text-sky-300 block mb-1" data-i18n="sec5PopupTitle">Tekan Titik Tu! 🔍</strong>
+            <p data-i18n="sec5PopupDesc">Bila hampa klik mana-mana titik pin kat peta, terus keluar tingkap popup tunjuk No. SR, Jenis Bocor, DMA, Daerah, Juruteknik dan berapa hari dah siap!</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEKSYEN 6: TROUBLESHOOTING SANTAI -->
+    <section class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4 page-break">
+      <div class="flex items-center gap-2.5 border-b border-slate-100 dark:border-slate-800 pb-3">
+        <span class="text-xl">🛠️</span>
+        <h3 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-slate-100" data-i18n="sec6Title">6. Masalah & Solusi Pantas (Bila Ada Ralat)</h3>
+      </div>
+      <div class="space-y-3 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse border border-slate-200 dark:border-slate-700 rounded-2xl overflow-hidden text-xs">
+            <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 uppercase font-bold text-[10px]">
+              <tr>
+                <th class="p-3 border-b border-slate-200 dark:border-slate-700" data-i18n="thIssue">Masalah Apa?</th>
+                <th class="p-3 border-b border-slate-200 dark:border-slate-700" data-i18n="thCause">Sebab Apa Jadi?</th>
+                <th class="p-3 border-b border-slate-200 dark:border-slate-700" data-i18n="thFix">Cara Settle Mudah</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800 font-sans">
+              <tr>
+                <td class="p-3 font-bold text-rose-600 dark:text-rose-400" data-i18n="tRow1Issue">Peta kelabu atau naik 'API Key Required'</td>
+                <td class="p-3" data-i18n="tRow1Cause">Kunci API CartoDB tak masuk dalam kod.</td>
+                <td class="p-3 text-emerald-600 dark:text-emerald-400 font-medium" data-i18n="tRow1Fix">Fail versi terkini dah siap ada API key rasmi, buka ja terus elok! 👌</td>
+              </tr>
+              <tr>
+                <td class="p-3 font-bold text-rose-600 dark:text-rose-400" data-i18n="tRow2Issue">Peta ter-zoom out sampai nampak seluruh dunia 🌍</td>
+                <td class="p-3" data-i18n="tRow2Cause">Ada orang ter-typo koordinat buang titik perpuluhan dalam Excel.</td>
+                <td class="p-3 text-emerald-600 dark:text-emerald-400 font-medium" data-i18n="tRow2Fix">Sistem dah ada auto-guard! Dia auto-buang koordinat pelik luar Penang secara automatik.</td>
+              </tr>
+              <tr>
+                <td class="p-3 font-bold text-rose-600 dark:text-rose-400" data-i18n="tRow3Issue">Avg Resolution Days keluar 'NaN'</td>
+                <td class="p-3" data-i18n="tRow3Cause">Kes yang belum tutup dapat nombor negatif dalam formula Excel.</td>
+                <td class="p-3 text-emerald-600 dark:text-emerald-400 font-medium" data-i18n="tRow3Fix">Dah dibaiki! Sistem cuma kira hari positif kes yang betul-betul Closed sahaja.</td>
+              </tr>
+              <tr>
+                <td class="p-3 font-bold text-rose-600 dark:text-rose-400" data-i18n="tRow4Issue">Bilangan kes DMA kurang dari Excel manual</td>
+                <td class="p-3" data-i18n="tRow4Cause">Terbaca sheet copy lama (contohnya Leak Record 2026 (2)).</td>
+                <td class="p-3 text-emerald-600 dark:text-emerald-400 font-medium" data-i18n="tRow4Fix">Sistem terkini wajib baca sheet utama Leak Record 2026. Data confirm tepat 100%! 🎯</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 pt-6 text-center text-xs text-slate-500 dark:text-slate-400 space-y-1">
+      <p class="font-bold text-slate-700 dark:text-slate-300">Perbadanan Bekalan Air Pulau Pinang (PBAPP)</p>
+      <p>Unit Non-Revenue Water (NRW) Seberang Perai &bull; Bersama Membanteras Kehilangan Air! 💧💪</p>
+    </footer>
+
+  </main>
+
+  <script>
+    // ============================================
+    // DUAL LANGUAGE DICTIONARY (SANTAI & ENJOY)
+    // ============================================
+    let CURRENT_LANG = 'bm';
+
+    const I18N = {
+      bm: {
+        headTitle: 'PANDUAN SANTAI DASHBOARD',
+        headSub: 'Cara mudah guna Leak Ops Analyzer — Happy & Steady! 💧✨',
+        btnPrint: 'Print PDF',
+        welcomeTitle: 'Hai Team NRW Seberang Perai! 👋',
+        welcomeDesc: 'Selamat datang ke manual santai! Dashboard ni kita reka khas bagi kerja harian hampa lagi senang, kemas, dan syok nak monitor kes bocor. Tak payah pening kepala install apa-apa software, buka ja terus jalan! Jom tengok cara guna kat bawah ni step-by-step. ☕✨',
+        sec1Title: '1. Cara Nak Buka Dashboard (Senang Gila!)',
+        sec1Step1Title: 'Langkah 1: Simpan Fail',
+        sec1Step1Desc: 'Simpan fail NRW_Leak_Analyzer_V2.html dalam komputer atau laptop hampa.',
+        sec1Step2Title: 'Langkah 2: Double-Click Ja',
+        sec1Step2Desc: 'Double-click fail tu. Dia akan terus buka guna Chrome, Edge, atau Firefox. Tak perlu internet untuk fungsi data!',
+        sec1Step3Title: 'Langkah 3: Internet untuk Peta',
+        sec1Step3Desc: 'Cuma pastikan ada line internet masa mula-mula buka supaya peta CartoDB boleh loading cun-cun.',
+        sec2Title: '2. Campak Masuk Fail Excel (Tarik & Lepas)',
+        sec2Desc: 'Dah buka dashboard? Ambil fail Excel rekod kebocoran hampa (contoh: LEAK RECORD 2026.xlsx) dan masukkan guna salah satu cara ni:',
+        sec2Opt1Title: 'Cara Paling Sempoi (Drag & Drop)',
+        sec2Opt1Desc: 'Heret fail Excel dari folder terus campak dalam kotak putus-putus biru tu. Pap! Terus semua carta menyala! 💡',
+        sec2Opt2Title: 'Cara Klik Biasa',
+        sec2Opt2Desc: 'Klik ja kotak tu atau tekan butang Upload .xlsx kat header atas kalau hampa jenis suka browse file manual.',
+        sec2NoteTitle: 'Paling Best:',
+        sec2NoteDesc: 'Sistem ni dah cerdik! Dia automatik pilih sheet rasmi Leak Record 2026. Sheet copy macam (2) dia terus skip so data takkan ada yang tertinggal atau cacat! 🎉',
+        sec3Title: '3. Main Filter & Slicers (Multi-Select + Search DMA)',
+        sec3Desc: 'Nak tengok kawasan tertentu ja? Hampa boleh tick banyak-banyak serentak ikut suka hati:',
+        sec3Tip: 'Nak pilih semua? Tekan All. Nak kosongkan? Tekan Clear. Kalau serabut, tekan butang merah Reset kat atas!',
+        sec4Title: '4. Hall of Fame (Podium Top 3 Juruteknik)',
+        sec4Desc: 'Ni bahagian paling syok! Siapa paling rajin report & settlekan kes kebocoran, nama dia akan naik atas podium emas, perak & gangsa secara automatik mengikut filter semasa! 👏🔥',
+        sec4Gold: 'JUARA (Gold)',
+        sec4GoldDesc: 'Kes paling padu banyak! Hero paip pecah! 👑',
+        sec4Silver: 'NAIB JUARA (Silver)',
+        sec4SilverDesc: 'Tempat ke-2 terbanyak! Steady bossku! 🥈',
+        sec4Bronze: 'TEMPAT KE-3 (Bronze)',
+        sec4BronzeDesc: 'Tempat ke-3! Tak kurang hebatnya! 🥉',
+        sec5Title: '5. Peta GPS Seberang Perai (Klik Boleh Tengok Info!)',
+        sec5Desc: 'Setiap aduan yang ada koordinat GPS akan automatik di-plot atas peta. Tak payah cari jalan susah-susah:',
+        sec5Green: 'Titik Hijau:',
+        sec5GreenDesc: 'Kes dah selesai dibaiki (CLOSED) ✅',
+        sec5Orange: 'Titik Kuning:',
+        sec5OrangeDesc: 'Kes masih aktif / tengah jalan (OPEN) ⏳',
+        sec5Cluster: 'Cluster:',
+        sec5ClusterDesc: 'Titik dekat-dekat dikumpul sekali. Klik ja dia zoom dekat!',
+        sec5PopupTitle: 'Tekan Titik Tu! 🔍',
+        sec5PopupDesc: 'Bila hampa klik mana-mana titik pin kat peta, terus keluar tingkap popup tunjuk No. SR, Jenis Bocor, DMA, Daerah, Juruteknik dan berapa hari dah siap!',
+        sec6Title: '6. Masalah & Solusi Pantas (Bila Ada Ralat)',
+        thIssue: 'Masalah Apa?',
+        thCause: 'Sebab Apa Jadi?',
+        thFix: 'Cara Settle Mudah',
+        tRow1Issue: "Peta kelabu atau naik 'API Key Required'",
+        tRow1Cause: 'Kunci API CartoDB tak masuk dalam kod.',
+        tRow1Fix: 'Fail versi terkini dah siap ada API key rasmi, buka ja terus elok! 👌',
+        tRow2Issue: 'Peta ter-zoom out sampai nampak seluruh dunia 🌍',
+        tRow2Cause: 'Ada orang ter-typo koordinat buang titik perpuluhan dalam Excel.',
+        tRow2Fix: 'Sistem dah ada auto-guard! Dia auto-buang koordinat pelik luar Penang secara automatik.',
+        tRow3Issue: "Avg Resolution Days keluar 'NaN'",
+        tRow3Cause: 'Kes yang belum tutup dapat nombor negatif dalam formula Excel.',
+        tRow3Fix: 'Dah dibaiki! Sistem cuma kira hari positif kes yang betul-betul Closed sahaja.',
+        tRow4Issue: 'Bilangan kes DMA kurang dari Excel manual',
+        tRow4Cause: 'Terbaca sheet copy lama (contohnya Leak Record 2026 (2)).',
+        tRow4Fix: 'Sistem terkini wajib baca sheet utama Leak Record 2026. Data confirm tepat 100%! 🎯'
+      },
+      en: {
+        headTitle: 'CASUAL DASHBOARD USER GUIDE',
+        headSub: 'Simple & fun guide to use Leak Ops Analyzer — Happy & Steady! 💧✨',
+        btnPrint: 'Print PDF',
+        welcomeTitle: 'Hey NRW Seberang Perai Team! 👋',
+        welcomeDesc: 'Welcome to your casual guide! This dashboard is tailor-made to make your daily leak tracking easier, neat, and super fun. No software installation needed, just double-click and go! Let us walk through how to use it step-by-step. ☕✨',
+        sec1Title: '1. How to Open the Dashboard (Super Easy!)',
+        sec1Step1Title: 'Step 1: Save File',
+        sec1Step1Desc: 'Save the NRW_Leak_Analyzer_V2.html file in your computer or laptop.',
+        sec1Step2Title: 'Step 2: Just Double-Click',
+        sec1Step2Desc: 'Double-click the file. It opens instantly in Chrome, Edge, or Firefox. No internet needed for data calculation!',
+        sec1Step3Title: 'Step 3: Internet for Map',
+        sec1Step3Desc: 'Just ensure an active internet connection when launching so the CartoDB map tiles load smoothly.',
+        sec2Title: '2. Drop Your Excel File (Drag & Drop)',
+        sec2Desc: 'Dashboard opened? Grab your monthly leak Excel file (e.g., LEAK RECORD 2026.xlsx) and load it using either method below:',
+        sec2Opt1Title: 'The Coolest Way (Drag & Drop)',
+        sec2Opt1Desc: 'Drag the Excel file from your folder straight into the dotted blue box. Boom! All charts fire up instantly! 💡',
+        sec2Opt2Title: 'Standard Click',
+        sec2Opt2Desc: 'Simply click the box or press Upload .xlsx on the top header if you prefer browsing files manually.',
+        sec2NoteTitle: 'Best Feature:',
+        sec2NoteDesc: 'The system is smart! It automatically prioritizes the official Leak Record 2026 sheet and skips temporary copies like (2) so no cases are missed! 🎉',
+        sec3Title: '3. Filter & Slicers (Multi-Select + Search DMA)',
+        sec3Desc: 'Want to focus on specific areas? Check multiple boxes simultaneously as you wish:',
+        sec3Tip: 'Want everything? Click All. Want to clear? Click Clear. Overwhelmed? Just hit the red Reset button up top!',
+        sec4Title: '4. Hall of Fame (Top 3 Technicians Podium)',
+        sec4Desc: 'The coolest part! Whoever logs and resolves the most pipe leak cases gets spotlighted on the gold, silver, and bronze podium dynamically based on your filters! 👏🔥',
+        sec4Gold: 'CHAMPION (Gold)',
+        sec4GoldDesc: 'Highest case load! Pipe repair superhero! 👑',
+        sec4Silver: 'RUNNER-UP (Silver)',
+        sec4SilverDesc: '2nd highest cases! Solid work boss! 🥈',
+        sec4Bronze: '3RD PLACE (Bronze)',
+        sec4BronzeDesc: '3rd place! Equally outstanding! 🥉',
+        sec5Title: '5. Seberang Perai GPS Map (Click for Details!)',
+        sec5Desc: 'Every complaint with GPS coordinates gets plotted automatically on the map. No hassle finding locations:',
+        sec5Green: 'Green Dot:',
+        sec5GreenDesc: 'Case already repaired (CLOSED) ✅',
+        sec5Orange: 'Yellow Dot:',
+        sec5OrangeDesc: 'Case still ongoing/active (OPEN) ⏳',
+        sec5Cluster: 'Cluster:',
+        sec5ClusterDesc: 'Nearby dots are bundled together. Click to zoom in!',
+        sec5PopupTitle: 'Click the Pins! 🔍',
+        sec5PopupDesc: 'When you click any marker pin, a popup shows the SR No, Leak Type, DMA, District, Technician, and resolution days!',
+        sec6Title: '6. Quick Troubleshooting (When Things Go Wrong)',
+        thIssue: 'What Issue?',
+        thCause: 'Why It Happens?',
+        thFix: 'Easy Fix',
+        tRow1Issue: "Grey map or 'API Key Required' warning",
+        tRow1Cause: 'CartoDB API key is missing.',
+        tRow1Fix: 'The latest code includes the official API key, loads perfectly! 👌',
+        tRow2Issue: 'Map zoomed out to the entire world 🌍',
+        tRow2Cause: 'Someone had a typo coordinate missing decimal points in Excel.',
+        tRow2Fix: 'Auto-guard built-in! It ignores extreme coordinates outside Penang automatically.',
+        tRow3Issue: "Avg Resolution Days shows 'NaN'",
+        tRow3Cause: 'Open cases return massive negative numbers in Excel date formula.',
+        tRow3Fix: 'Fixed! The system only computes valid positive days for Closed cases.',
+        tRow4Issue: 'DMA case count less than manual Excel',
+        tRow4Cause: 'Loaded an older copy sheet (e.g. Leak Record 2026 (2)).',
+        tRow4Fix: 'Latest code strictly targets the primary Leak Record 2026 sheet. 100% accurate! 🎯'
+      }
+    };
+
+    function setLanguage(lang) {
+      CURRENT_LANG = lang;
+      const t = I18N[lang];
+
+      document.getElementById('lang-bm').className = lang === 'bm' 
+        ? 'px-2.5 py-1 rounded-md bg-white text-sky-900 shadow-sm transition' 
+        : 'px-2.5 py-1 rounded-md text-white hover:bg-white/10 transition';
+      document.getElementById('lang-en').className = lang === 'en' 
+        ? 'px-2.5 py-1 rounded-md bg-white text-sky-900 shadow-sm transition' 
+        : 'px-2.5 py-1 rounded-md text-white hover:bg-white/10 transition';
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (t[key]) el.textContent = t[key];
+      });
+    }
+
+    // ============================================
+    // DARK MODE CONTROLLER
+    // ============================================
+    function initDarkMode() {
+      const toggle = document.getElementById('btn-toggle-dark');
+      const icon = document.getElementById('dark-icon');
+      
+      toggle.addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+        const isDark = document.documentElement.classList.contains('dark');
+        icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+        lucide.createIcons();
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      initDarkMode();
+      document.getElementById('lang-bm').addEventListener('click', () => setLanguage('bm'));
+      document.getElementById('lang-en').addEventListener('click', () => setLanguage('en'));
+      setLanguage('bm');
+    });
+  </script>
+</body>
+</html>
